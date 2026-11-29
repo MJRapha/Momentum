@@ -119,6 +119,60 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &14054295
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 14054297}
+  - component: {fileID: 14054296}
+  m_Layer: 0
+  m_Name: HUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &14054296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14054295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ec180ff876e484193be63ba72709711, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MomentumHUD
+  health: {fileID: 0}
+  movement: {fileID: 0}
+  grapple: {fileID: 0}
+  attack: {fileID: 0}
+  maxDisplaySpeed: 25
+  fastSpeed: 10
+  veryFastSpeed: 18
+  healthColor: {r: 0.25, g: 0.85, b: 0.35, a: 1}
+  lowHealthColor: {r: 0.95, g: 0.25, b: 0.2, a: 1}
+  grappleReadyColor: {r: 0.3, g: 0.9, b: 1, a: 1}
+--- !u!4 &14054297
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14054295}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &90303571
 GameObject:
   m_ObjectHideFlags: 0
@@ -1569,3 +1623,4 @@ SceneRoots:
   - {fileID: 544504243}
   - {fileID: 90303574}
   - {fileID: 1335591109}
+  - {fileID: 14054297}

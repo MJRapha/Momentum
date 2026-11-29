@@ -26,6 +26,7 @@
 //   - Two TestDummyEnemy cubes (Hittable layer) to try the attack on
 //   - PlayerHealth on the player, a KillZone under the level, two
 //     Checkpoints and a test DamageZone hazard (see below)
+//   - A HUD object (health bar, momentum meter, crosshair)
 //   - Four simple colored Materials, saved to Assets/MomentumAssets/Materials
 
 #if UNITY_EDITOR
@@ -58,6 +59,7 @@ public static class MomentumSceneBuilder
         BuildPlayer(playerMat);
         BuildEnemies(enemyMat);
         AddHealthAndRespawnToScene();
+        AddHUDToScene();
 
         Debug.Log("Momentum gray-box test level built. Press Play and try wall-running through the corridor.");
     }
@@ -115,6 +117,25 @@ public static class MomentumSceneBuilder
 
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(player.scene);
         Debug.Log("Health & respawn added. Save the scene (Ctrl+S), then press Play.");
+    }
+
+    // ---------------- HUD ----------------
+
+    [MenuItem("Momentum/Add HUD To Scene")]
+    public static void AddHUDToScene()
+    {
+        if (Object.FindFirstObjectByType<MomentumHUD>() != null)
+        {
+            Debug.Log("MomentumSceneBuilder: the scene already has a HUD.");
+            return;
+        }
+
+        GameObject hud = new GameObject("HUD");
+        Undo.RegisterCreatedObjectUndo(hud, "Create HUD");
+        hud.AddComponent<MomentumHUD>();
+
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(hud.scene);
+        Debug.Log("HUD added. Save the scene (Ctrl+S), then press Play.");
     }
 
     private static void CreateCheckpointIfMissing(string name, Vector3 position, Quaternion rotation)

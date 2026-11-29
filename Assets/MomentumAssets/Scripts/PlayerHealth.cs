@@ -51,6 +51,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public event Action<float, float> HealthChanged;
     public event Action Died;
     public event Action Respawned;
+    /// <summary>Fired when a checkpoint sets a NEW respawn point.</summary>
+    public event Action CheckpointReached;
 
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
@@ -134,8 +136,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public void SetCheckpoint(Vector3 position, Quaternion rotation)
     {
+        bool isNewPoint = (position - respawnPosition).sqrMagnitude > 0.25f;
         respawnPosition = position;
         respawnRotation = rotation;
+
+        if (isNewPoint)
+        {
+            CheckpointReached?.Invoke();
+        }
     }
 
     private void Die()
@@ -188,7 +196,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     private void OnGUI()
     {
-        if (!showDebugHealth)
+        if (!showDebugHealth || MomentumHUD.IsActive)
         {
             return;
         }

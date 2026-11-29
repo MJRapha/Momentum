@@ -73,6 +73,17 @@ public class GrappleHookController : MonoBehaviour
         }
     }
 
+    /// <summary>True if firing now would hit something grappleable (used by the HUD crosshair).</summary>
+    public bool CanGrapple()
+    {
+        return playerCamera != null && Physics.Raycast(
+            playerCamera.position,
+            playerCamera.forward,
+            maxGrappleDistance,
+            grappleableLayer,
+            QueryTriggerInteraction.Ignore);
+    }
+
     private void TryStartGrapple()
     {
         if (playerCamera == null)
