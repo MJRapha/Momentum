@@ -33,6 +33,9 @@ public class MomentumMeleeAttack : MonoBehaviour
     private float cooldownTimer;
     private readonly HashSet<IDamageable> hitThisSwing = new HashSet<IDamageable>();
 
+    /// <summary>Damage a swing would deal right now (used by the HUD).</summary>
+    public float PredictedDamage => baseDamage + (movement != null ? movement.Velocity.magnitude : 0f) * damagePerSpeedUnit;
+
     private void Awake()
     {
         movement = GetComponent<PlayerMovementController>();
@@ -59,7 +62,7 @@ public class MomentumMeleeAttack : MonoBehaviour
         }
 
         // Full 3D speed, so grapple pulls and dives count as momentum too.
-        float damage = baseDamage + movement.Velocity.magnitude * damagePerSpeedUnit;
+        float damage = PredictedDamage;
 
         Collider[] hits = Physics.OverlapSphere(
             playerCamera.position + playerCamera.forward * attackRange,
