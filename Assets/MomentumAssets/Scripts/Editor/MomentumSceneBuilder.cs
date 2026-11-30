@@ -27,6 +27,7 @@
 //   - PlayerHealth on the player, a KillZone under the level, two
 //     Checkpoints and a test DamageZone hazard (see below)
 //   - A HUD object (health bar, momentum meter, crosshair)
+//   - A NavMeshBaker plus Grunt (melee) and Shooter (ranged) enemies
 //   - Four simple colored Materials, saved to Assets/MomentumAssets/Materials
 
 #if UNITY_EDITOR
@@ -60,6 +61,7 @@ public static class MomentumSceneBuilder
         BuildEnemies(enemyMat);
         AddHealthAndRespawnToScene();
         AddHUDToScene();
+        AddEnemiesToScene();
 
         Debug.Log("Momentum gray-box test level built. Press Play and try wall-running through the corridor.");
     }
@@ -117,6 +119,93 @@ public static class MomentumSceneBuilder
 
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(player.scene);
         Debug.Log("Health & respawn added. Save the scene (Ctrl+S), then press Play.");
+    }
+
+    // ---------------- Enemies ----------------
+
+    // Safe to run on an existing scene: adds the NavMeshBaker and any of the
+    // named enemies that are missing; never deletes or moves your objects.
+    [MenuItem("Momentum/Add Enemies To Scene")]
+    public static void AddEnemiesToScene()
+    {
+        EnsureLayer("Ground");
+        EnsureLayer("Wall");
+        EnsureLayer("Hittable");
+        EnsureFolder(RootFolder);
+        EnsureFolder(MaterialsFolder);
+
+        int levelMask = LayerMask.GetMask("Ground", "Wall");
+
+        if (Object.FindFirstObjectByType<NavMeshBaker>() == null)
+        {
+            GameObject bakerObject = new GameObject("NavMeshBaker");
+            Undo.RegisterCreatedObjectUndo(bakerObject, "Create NavMeshBaker");
+            NavMeshBaker baker = bakerObject.AddComponent<NavMeshBaker>();
+            AssignLayerMask(baker, "geometryLayers", levelMask, isMask: true);
+        }
+
+        Material gruntMat = CreateOrLoadMaterial("Enemy_Red", new Color(0.80f, 0.20f, 0.20f));
+        Material shooterMat = CreateOrLoadMaterial("Enemy_Purple", new Color(0.55f, 0.25f, 0.85f));
+        Material eyeMat = CreateOrLoadMaterial("Enemy_Eye", new Color(0.08f, 0.08f, 0.08f));
+        Material projectileMat = CreateOrLoadMaterial("Projectile_Yellow", new Color(1.0f, 0.85f, 0.1f));
+
+        Quaternion facePlayerStart = Quaternion.Euler(0f, 180f, 0f);
+
+        CreateEnemy<EnemyGrunt>("Enemy_Grunt_1", new Vector3(-8f, 0f, 40f), facePlayerStart, gruntMat, eyeMat, levelMask);
+        CreateEnemy<EnemyGrunt>("Enemy_Grunt_2", new Vector3(8f, 0f, 42f), facePlayerStart, gruntMat, eyeMat, levelMask);
+
+        EnemyShooter shooter1 = CreateEnemy<EnemyShooter>("Enemy_Shooter_1", new Vector3(0f, 0f, 47f), facePlayerStart, shooterMat, eyeMat, levelMask);
+        EnemyShooter shooter2 = CreateEnemy<EnemyShooter>("Enemy_Shooter_2", new Vector3(-12f, 0f, 22f), facePlayerStart, shooterMat, eyeMat, levelMask);
+        if (shooter1 != null) AssignObjectReference(shooter1, "projectileMaterial", projectileMat);
+        if (shooter2 != null) AssignObjectReference(shooter2, "projectileMaterial", projectileMat);
+
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+        Debug.Log("Enemies added. Save the scene (Ctrl+S), then press Play. " +
+                  "Red = Grunt (melee), purple = Shooter (ranged).");
+    }
+
+    // Builds one enemy: a root with the collider + script (pivot at the feet),
+    // a capsule body and a dark "visor" so you can see which way it faces.
+    private static T CreateEnemy<T>(string name, Vector3 position, Quaternion rotation,
+        Material bodyMat, Material eyeMat, int sightBlockerMask) where T : EnemyBase
+    {
+        if (GameObject.Find(name) != null)
+        {
+            return null; // already in the scene
+        }
+
+        int hittable = LayerMask.NameToLayer("Hittable");
+
+        GameObject root = new GameObject(name);
+        Undo.RegisterCreatedObjectUndo(root, "Create Enemy");
+        root.transform.SetPositionAndRotation(position, rotation);
+        root.layer = hittable;
+
+        CapsuleCollider collider = root.AddComponent<CapsuleCollider>();
+        collider.center = new Vector3(0f, 1f, 0f);
+        collider.height = 2f;
+        collider.radius = 0.5f;
+
+        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        body.name = "Body";
+        body.transform.SetParent(root.transform, false);
+        body.transform.localPosition = new Vector3(0f, 1f, 0f);
+        Object.DestroyImmediate(body.GetComponent<Collider>());
+        body.GetComponent<Renderer>().sharedMaterial = bodyMat;
+        body.layer = hittable;
+
+        GameObject visor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        visor.name = "Visor";
+        visor.transform.SetParent(root.transform, false);
+        visor.transform.localPosition = new Vector3(0f, 1.5f, 0.42f);
+        visor.transform.localScale = new Vector3(0.6f, 0.15f, 0.15f);
+        Object.DestroyImmediate(visor.GetComponent<Collider>());
+        visor.GetComponent<Renderer>().sharedMaterial = eyeMat;
+        visor.layer = hittable;
+
+        T enemy = root.AddComponent<T>();
+        AssignLayerMask(enemy, "sightBlockers", sightBlockerMask, isMask: true);
+        return enemy;
     }
 
     // ---------------- HUD ----------------
