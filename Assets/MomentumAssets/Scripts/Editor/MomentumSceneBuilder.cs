@@ -234,7 +234,9 @@ public static partial class MomentumSceneBuilder
         Debug.Log("HUD added. Save the scene (Ctrl+S), then press Play.");
     }
 
-    private static void CreateCheckpointIfMissing(string name, Vector3 position, Quaternion rotation)
+    // triggerSize: width (X), height (Y), depth (Z) of the trigger; defaults to a 4 x 3 x 1 gate.
+    private static void CreateCheckpointIfMissing(string name, Vector3 position, Quaternion rotation,
+        Vector3? triggerSize = null)
     {
         if (GameObject.Find(name) != null)
         {
@@ -246,8 +248,9 @@ public static partial class MomentumSceneBuilder
         checkpoint.transform.SetPositionAndRotation(position, rotation);
         BoxCollider box = checkpoint.AddComponent<BoxCollider>();
         box.isTrigger = true;
-        box.center = new Vector3(0f, 1.5f, 0f);
-        box.size = new Vector3(4f, 3f, 1f);
+        Vector3 size = triggerSize ?? new Vector3(4f, 3f, 1f);
+        box.center = new Vector3(0f, size.y * 0.5f, 0f);
+        box.size = size;
         checkpoint.AddComponent<Checkpoint>();
     }
 

@@ -32,6 +32,10 @@ public static partial class MomentumSceneBuilder
 {
     private const string Level01Path = "Assets/Scenes/Level_01.unity";
 
+    // Checkpoint triggers span the whole platform width and are tall, so you
+    // still pass through them when arriving mid-air from a wall-run or jump.
+    private static readonly Vector3 CheckpointGate = new Vector3(24f, 12f, 3f);
+
     private static Transform levelRoot;
     private static int groundLayer;
     private static int wallLayer;
@@ -107,7 +111,7 @@ public static partial class MomentumSceneBuilder
 
         // ---- 0. Start ----
         Platform("Start", -6f, 6f, -8f, 20f, 0f);
-        CreateCheckpointIfMissing("Checkpoint_Start", new Vector3(0f, 0f, 0f), Quaternion.identity);
+        CreateCheckpointIfMissing("Checkpoint_Start", new Vector3(0f, 0f, 0f), Quaternion.identity, new Vector3(12f, 10f, 2f));
         Sign("Sign_Controls", new Vector3(0f, 3.2f, 10f),
             "W A S D - move     SHIFT - sprint\nSPACE - jump     SPACE in the air - double jump");
 
@@ -123,7 +127,7 @@ public static partial class MomentumSceneBuilder
 
         // ---- 3. Arena 1 ----
         Platform("Arena_1", -12f, 12f, 60f, 94f, 0f);
-        CreateCheckpointIfMissing("Checkpoint_Arena1", new Vector3(0f, 0f, 64f), Quaternion.identity);
+        CreateCheckpointIfMissing("Checkpoint_Arena1", new Vector3(0f, 0f, 64f), Quaternion.identity, CheckpointGate);
         Sign("Sign_Attack", new Vector3(0f, 3.2f, 67f),
             "RIGHT MOUSE - attack\nThe faster you move, the harder you hit!");
         Cover("Arena1_Cover_A", new Vector3(-4f, 1f, 74f));
@@ -137,10 +141,10 @@ public static partial class MomentumSceneBuilder
         // ---- 4. Grapple chasm ----
         Sign("Sign_Grapple", new Vector3(-7f, 3.2f, 92f),
             "Aim at a cyan orb and HOLD LEFT MOUSE to grapple\nLet go to fly forward");
-        GrappleOrb("GrappleOrb_1", new Vector3(0f, 7f, 103f), grappleMat);
-        GrappleOrb("GrappleOrb_2", new Vector3(0f, 8.5f, 114f), grappleMat);
+        GrappleOrb("GrappleOrb_1", new Vector3(0f, 6.5f, 102f), grappleMat);
+        GrappleOrb("GrappleOrb_2", new Vector3(0f, 7.5f, 113f), grappleMat);
         Platform("Grapple_Landing", -5f, 5f, 124f, 142f, 0f);
-        CreateCheckpointIfMissing("Checkpoint_Grapple", new Vector3(0f, 0f, 126f), Quaternion.identity);
+        CreateCheckpointIfMissing("Checkpoint_Grapple", new Vector3(0f, 0f, 126f), Quaternion.identity, new Vector3(10f, 12f, 3f));
 
         // ---- 5. Jump pad up to the high arena ----
         Sign("Sign_JumpPad", new Vector3(0f, 3.2f, 131f), "Step on the green pad");
@@ -148,7 +152,7 @@ public static partial class MomentumSceneBuilder
 
         // ---- 6. Arena 2 (high) ----
         Platform("Arena_2", -12f, 12f, 146f, 180f, 8f);
-        CreateCheckpointIfMissing("Checkpoint_Arena2", new Vector3(0f, 8f, 151f), Quaternion.identity);
+        CreateCheckpointIfMissing("Checkpoint_Arena2", new Vector3(0f, 8f, 151f), Quaternion.identity, CheckpointGate);
         Cover("Arena2_Cover_A", new Vector3(-3f, 9f, 158f));
         Cover("Arena2_Cover_B", new Vector3(4f, 9f, 166f));
 
@@ -159,7 +163,7 @@ public static partial class MomentumSceneBuilder
         SetProjectile(CreateEnemy<EnemyShooter>("L1_Shooter_3", new Vector3(9f, 8f, 171f), faceStart, shooterMat, eyeMat, levelMask), projectileMat);
 
         // ---- 7. Final wall-jump corridor ----
-        CreateCheckpointIfMissing("Checkpoint_Final", new Vector3(0f, 8f, 178f), Quaternion.identity);
+        CreateCheckpointIfMissing("Checkpoint_Final", new Vector3(0f, 8f, 178f), Quaternion.identity, CheckpointGate);
         Sign("Sign_Final", new Vector3(0f, 11.2f, 175f), "Wall-run and wall-jump to the finish!");
         Wall("Final_Left", new Vector3(-1.75f, 9f, 191f), new Vector3(0.5f, 12f, 26f));
         Wall("Final_Right", new Vector3(1.75f, 9f, 191f), new Vector3(0.5f, 12f, 26f));
@@ -215,7 +219,7 @@ public static partial class MomentumSceneBuilder
         orb.name = name;
         orb.transform.SetParent(levelRoot, false);
         orb.transform.position = position;
-        orb.transform.localScale = Vector3.one * 1.5f;
+        orb.transform.localScale = Vector3.one * 2.5f; // big enough to hit while moving
         orb.layer = LayerMask.NameToLayer("Grappleable");
         orb.GetComponent<Renderer>().sharedMaterial = mat;
     }
