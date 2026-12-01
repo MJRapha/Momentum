@@ -59,6 +59,11 @@ public class GrappleHookController : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.IsPaused)
+        {
+            return;
+        }
+
         if (Input.GetButtonDown("Fire1"))
         {
             TryStartGrapple();

@@ -19,17 +19,42 @@ public class CameraLook : MonoBehaviour
     [SerializeField] private float maxPitch = 85f;
 
     private float pitch;
+    private Camera cam;
 
     private void Start()
     {
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+
+        cam = GetComponent<Camera>();
+        ApplySettings();
+        GameSettings.Changed += ApplySettings;
+    }
+
+    private void OnDestroy()
+    {
+        GameSettings.Changed -= ApplySettings;
+    }
+
+    // Field of view comes from the Settings menu.
+    private void ApplySettings()
+    {
+        if (cam != null)
+        {
+            cam.fieldOfView = GameSettings.FieldOfView;
+        }
     }
 
     private void Update()
     {
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+        if (PauseMenu.IsPaused)
+        {
+            return;
+        }
+
+        float sensitivity = mouseSensitivity * GameSettings.MouseSensitivity;
+        float mouseX = Input.GetAxis("Mouse X") * sensitivity;
+        float mouseY = Input.GetAxis("Mouse Y") * sensitivity;
 
         pitch -= mouseY;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);

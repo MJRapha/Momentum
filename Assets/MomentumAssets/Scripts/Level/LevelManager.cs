@@ -17,6 +17,8 @@ using UnityEngine.SceneManagement;
 public class LevelManager : MonoBehaviour
 {
     [SerializeField] private KeyCode restartKey = KeyCode.R;
+    [SerializeField] private KeyCode mainMenuKey = KeyCode.M; // only after finishing
+    [SerializeField] private string mainMenuScene = "MainMenu";
 
     public static LevelManager Instance { get; private set; }
 
@@ -28,10 +30,14 @@ public class LevelManager : MonoBehaviour
     /// <summary>(runTime, bestTime, isNewBest)</summary>
     public event Action<float, float, bool> LevelCompleted;
 
-    private string BestTimeKey => "Momentum_BestTime_" + SceneManager.GetActiveScene().name;
+    private static string BestTimeKeyFor(string sceneName) => "Momentum_BestTime_" + sceneName;
+    private string BestTimeKey => BestTimeKeyFor(SceneManager.GetActiveScene().name);
 
     /// <summary>Best time for this level in seconds, or 0 if never finished.</summary>
     public float BestTime => PlayerPrefs.GetFloat(BestTimeKey, 0f);
+
+    /// <summary>Best time for any level by scene name (used by the main menu), or 0.</summary>
+    public static float GetBestTime(string sceneName) => PlayerPrefs.GetFloat(BestTimeKeyFor(sceneName), 0f);
 
     private void Awake()
     {
@@ -60,9 +66,18 @@ public class LevelManager : MonoBehaviour
             ElapsedTime += Time.deltaTime;
         }
 
+        if (PauseMenu.IsPaused)
+        {
+            return;
+        }
+
         if (Input.GetKeyDown(restartKey))
         {
             Restart();
+        }
+        else if (IsComplete && Input.GetKeyDown(mainMenuKey))
+        {
+            LoadMainMenu();
         }
     }
 
@@ -98,6 +113,18 @@ public class LevelManager : MonoBehaviour
         Debug.Log($"Level complete in {FormatTime(ElapsedTime)} (best {FormatTime(best)}), " +
                   $"enemies {EnemiesDefeated}/{EnemiesTotal}.");
         LevelCompleted?.Invoke(ElapsedTime, best, isNewBest);
+    }
+
+    public void LoadMainMenu()
+    {
+        if (Application.CanStreamedLevelBeLoaded(mainMenuScene))
+        {
+            SceneManager.LoadScene(mainMenuScene);
+        }
+        else
+        {
+            Debug.LogWarning($"LevelManager: scene '{mainMenuScene}' is not in the build list. Run Momentum > Build Main Menu.");
+        }
     }
 
     public void Restart()

@@ -88,6 +88,11 @@ public class PlayerMovementController : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.IsPaused)
+        {
+            return; // time is frozen; also ignore jump presses
+        }
+
         if (wallJumpLockTimer > 0f)
         {
             wallJumpLockTimer -= Time.deltaTime;

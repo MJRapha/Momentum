@@ -43,6 +43,11 @@ public class MomentumMeleeAttack : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.IsPaused)
+        {
+            return;
+        }
+
         cooldownTimer -= Time.deltaTime;
 
         if (Input.GetButtonDown("Fire2") && cooldownTimer <= 0f)
