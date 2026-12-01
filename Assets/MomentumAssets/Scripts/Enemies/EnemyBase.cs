@@ -63,6 +63,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     private float flashTimer;
     private float telegraphAmount;
 
+    /// <summary>Fired whenever any enemy dies (LevelManager counts kills with it).</summary>
+    public static event System.Action<EnemyBase> AnyEnemyDied;
+
     public float Health => health;
     public float MaxHealth => maxHealth;
     public bool IsDead => isDead;
@@ -284,6 +287,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     {
         isDead = true;
         Debug.Log($"{name} destroyed.");
+        AnyEnemyDied?.Invoke(this);
 
         if (agent != null)
         {

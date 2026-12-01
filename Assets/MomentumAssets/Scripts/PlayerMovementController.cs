@@ -139,6 +139,24 @@ public class PlayerMovementController : MonoBehaviour
         EndWallRun();
     }
 
+    /// <summary>
+    /// Sets the player's velocity outright (jump pads, explosions...). Cancels
+    /// grapple and wall-run, and refreshes the double jump.
+    /// </summary>
+    public void Launch(Vector3 newVelocity)
+    {
+        if (grapple != null && grapple.IsGrappling)
+        {
+            grapple.StopGrapple();
+        }
+        EndWallRun();
+
+        velocity = newVelocity;
+        currentMoveDirection = new Vector3(newVelocity.x, 0f, newVelocity.z);
+        hasDoubleJumped = false;
+        wallJumpLockTimer = 0.2f; // keep the launch untouched for a moment
+    }
+
     private void CheckGround()
     {
         // Short sphere cast from just above the feet. The old ray was

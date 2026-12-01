@@ -34,6 +34,8 @@ public class GrappleHookController : MonoBehaviour
     [SerializeField] private float maxGrappleDistance = 25f;
     [SerializeField] private float pullSpeed = 20f;
     [SerializeField] private float releaseDistance = 1.5f;
+    [Tooltip("If the exact aim misses, also accept targets within this many meters of the aim line.")]
+    [SerializeField] private float aimAssistRadius = 1.5f;
     [SerializeField] private LayerMask grappleableLayer;
 
     private CharacterController controller;
@@ -76,12 +78,38 @@ public class GrappleHookController : MonoBehaviour
     /// <summary>True if firing now would hit something grappleable (used by the HUD crosshair).</summary>
     public bool CanGrapple()
     {
-        return playerCamera != null && Physics.Raycast(
-            playerCamera.position,
-            playerCamera.forward,
-            maxGrappleDistance,
-            grappleableLayer,
-            QueryTriggerInteraction.Ignore);
+        return TryFindGrapplePoint(out _);
+    }
+
+    // Exact aim first; if that misses, a thicker sphere cast ("aim assist")
+    // so small targets like grapple orbs don't need pixel-perfect aim.
+    private bool TryFindGrapplePoint(out Vector3 point)
+    {
+        point = Vector3.zero;
+        if (playerCamera == null)
+        {
+            return false;
+        }
+
+        Vector3 origin = playerCamera.position;
+        Vector3 direction = playerCamera.forward;
+
+        if (Physics.Raycast(origin, direction, out RaycastHit hit, maxGrappleDistance,
+                grappleableLayer, QueryTriggerInteraction.Ignore))
+        {
+            point = hit.point;
+            return true;
+        }
+
+        if (aimAssistRadius > 0f &&
+            Physics.SphereCast(origin, aimAssistRadius, direction, out hit, maxGrappleDistance,
+                grappleableLayer, QueryTriggerInteraction.Ignore))
+        {
+            point = hit.point;
+            return true;
+        }
+
+        return false;
     }
 
     private void TryStartGrapple()
@@ -92,18 +120,10 @@ public class GrappleHookController : MonoBehaviour
             return;
         }
 
-        bool hitSomething = Physics.Raycast(
-            playerCamera.position,
-            playerCamera.forward,
-            out RaycastHit hit,
-            maxGrappleDistance,
-            grappleableLayer,
-            QueryTriggerInteraction.Ignore);
-
-        if (hitSomething)
+        if (TryFindGrapplePoint(out Vector3 point))
         {
             isGrappling = true;
-            grapplePoint = hit.point;
+            grapplePoint = point;
 
             if (rope != null)
             {

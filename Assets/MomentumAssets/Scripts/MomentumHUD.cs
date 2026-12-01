@@ -10,6 +10,8 @@
 //   - Crosshair (center): ticks light up when the grapple can latch on.
 //   - Red screen flash when hit; dark overlay + "YOU DIED" while dead.
 //   - Short center message when a new checkpoint is reached.
+//   - With a LevelManager in the scene: run timer and enemy counter (top)
+//     and a "LEVEL COMPLETE" results screen at the finish.
 //
 // SETUP: put this on any GameObject in the scene (e.g. one named "HUD").
 // It finds the player automatically. (Momentum > Add HUD To Scene does it.)
@@ -70,6 +72,15 @@ public class MomentumHUD : MonoBehaviour
     private float flashAlpha;
     private float lastHealth = -1f;
 
+    // Level (only when a LevelManager exists)
+    private LevelManager level;
+    private Text timerText;
+    private Text enemiesText;
+    private GameObject completePanel;
+    private Text completeTimeText;
+    private Text completeBestText;
+    private Text completeEnemiesText;
+
     // ---------------- Lifecycle ----------------
 
     private void Awake()
@@ -121,6 +132,22 @@ public class MomentumHUD : MonoBehaviour
             lastHealth = health.CurrentHealth;
             SetHealth(health.CurrentHealth, health.MaxHealth, instant: true);
         }
+
+        level = LevelManager.Instance;
+        timerText.enabled = level != null;
+        enemiesText.enabled = level != null;
+        if (level != null)
+        {
+            level.LevelCompleted += OnLevelCompleted;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (level != null)
+        {
+            level.LevelCompleted -= OnLevelCompleted;
+        }
     }
 
     private void Update()
@@ -129,6 +156,7 @@ public class MomentumHUD : MonoBehaviour
         UpdateMomentumMeter();
         UpdateCrosshair();
         UpdateOverlays();
+        UpdateLevelInfo();
     }
 
     // ---------------- Event handlers ----------------
@@ -165,7 +193,28 @@ public class MomentumHUD : MonoBehaviour
         ShowMessage("CHECKPOINT", grappleReadyColor, 1.5f);
     }
 
+    private void OnLevelCompleted(float time, float best, bool isNewBest)
+    {
+        HideMessage();
+        completeTimeText.text = $"TIME   {LevelManager.FormatTime(time)}";
+        completeBestText.text = isNewBest ? "NEW BEST TIME!" : $"BEST   {LevelManager.FormatTime(best)}";
+        completeBestText.color = isNewBest ? new Color(1f, 0.85f, 0.2f) : Color.white;
+        completeEnemiesText.text = $"ENEMIES DEFEATED   {level.EnemiesDefeated} / {level.EnemiesTotal}";
+        completePanel.SetActive(true);
+    }
+
     // ---------------- Per-frame updates ----------------
+
+    private void UpdateLevelInfo()
+    {
+        if (level == null)
+        {
+            return;
+        }
+
+        timerText.text = LevelManager.FormatTime(level.ElapsedTime);
+        enemiesText.text = $"ENEMIES  {level.EnemiesDefeated} / {level.EnemiesTotal}";
+    }
 
     private void SetHealth(float current, float max, bool instant)
     {
@@ -298,6 +347,8 @@ public class MomentumHUD : MonoBehaviour
         BuildMomentumMeter(root);
         BuildCrosshair(root);
 
+        BuildLevelInfo(root);
+
         centerText = CreateText(root, "CenterMessage", "", 56, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(900f, 90f));
         centerText.fontStyle = FontStyle.Bold;
@@ -362,6 +413,41 @@ public class MomentumHUD : MonoBehaviour
             CreateImage(root, "TickLeft", grappleReadyColor, center, center, new Vector2(-gap, 0f), new Vector2(10f, 3f)),
             CreateImage(root, "TickRight", grappleReadyColor, center, center, new Vector2(gap, 0f), new Vector2(10f, 3f)),
         };
+    }
+
+    private void BuildLevelInfo(RectTransform root)
+    {
+        Vector2 top = new Vector2(0.5f, 1f);
+        timerText = CreateText(root, "Timer", "00:00.00", 36, TextAnchor.UpperCenter,
+            top, top, new Vector2(0f, -24f), new Vector2(400f, 50f), pivot: new Vector2(0.5f, 1f));
+        timerText.fontStyle = FontStyle.Bold;
+
+        Vector2 topRight = new Vector2(1f, 1f);
+        enemiesText = CreateText(root, "Enemies", "", 22, TextAnchor.UpperRight,
+            topRight, topRight, new Vector2(-40f, -32f), new Vector2(400f, 40f), pivot: new Vector2(1f, 1f));
+
+        // Results screen, hidden until the goal is reached.
+        Vector2 center = new Vector2(0.5f, 0.5f);
+        Image panel = CreateImage(root, "LevelCompletePanel", new Color(0f, 0f, 0f, 0.75f),
+            center, center, Vector2.zero, new Vector2(720f, 360f));
+        completePanel = panel.gameObject;
+        RectTransform panelRect = panel.rectTransform;
+
+        Text title = CreateText(panelRect, "Title", "LEVEL COMPLETE", 56, TextAnchor.MiddleCenter,
+            center, center, new Vector2(0f, 120f), new Vector2(700f, 70f));
+        title.fontStyle = FontStyle.Bold;
+        title.color = grappleReadyColor;
+
+        completeTimeText = CreateText(panelRect, "Time", "", 34, TextAnchor.MiddleCenter,
+            center, center, new Vector2(0f, 40f), new Vector2(700f, 50f));
+        completeBestText = CreateText(panelRect, "Best", "", 28, TextAnchor.MiddleCenter,
+            center, center, new Vector2(0f, -10f), new Vector2(700f, 44f));
+        completeEnemiesText = CreateText(panelRect, "Enemies", "", 24, TextAnchor.MiddleCenter,
+            center, center, new Vector2(0f, -60f), new Vector2(700f, 40f));
+        CreateText(panelRect, "Hint", "Press R to play again", 22, TextAnchor.MiddleCenter,
+            center, center, new Vector2(0f, -130f), new Vector2(700f, 40f)).color = new Color(1f, 1f, 1f, 0.7f);
+
+        completePanel.SetActive(false);
     }
 
     // ---------------- UI helpers ----------------

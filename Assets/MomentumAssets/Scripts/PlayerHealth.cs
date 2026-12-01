@@ -54,6 +54,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     /// <summary>Fired when a checkpoint sets a NEW respawn point.</summary>
     public event Action CheckpointReached;
 
+    /// <summary>While true the player takes no damage and can't die (e.g. after finishing a level).</summary>
+    public bool IsInvulnerable { get; set; }
+
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
     public bool IsDead => isDead;
@@ -92,7 +95,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public void TakeDamage(float amount, Vector3 hitPoint)
     {
-        if (isDead || amount <= 0f || invulnerabilityTimer > 0f)
+        if (isDead || IsInvulnerable || amount <= 0f || invulnerabilityTimer > 0f)
         {
             return;
         }
@@ -122,7 +125,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     /// <summary>Instant death, ignoring invulnerability (kill zones, falling out of the level).</summary>
     public void Kill()
     {
-        if (isDead)
+        if (isDead || IsInvulnerable)
         {
             return;
         }
@@ -187,7 +190,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         Respawned?.Invoke();
     }
 
-    private void SetControlsEnabled(bool value)
+    /// <summary>Turns movement, grapple and attack on or off (used on death and on level complete).</summary>
+    public void SetControlsEnabled(bool value)
     {
         movement.enabled = value;
         if (grapple != null) grapple.enabled = value;

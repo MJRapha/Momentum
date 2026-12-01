@@ -1,0 +1,115 @@
+// LevelManager.cs
+//
+// Runs one level: the run timer, the enemy kill counter, finishing the
+// level (best time saved per level) and restarting.
+//
+// - Timer starts when the level loads and stops at the LevelGoal.
+// - Best time is stored in PlayerPrefs, per scene name.
+// - Press R at any time to restart the level.
+// - The HUD reads everything from here (timer, kills, completion screen).
+//
+// SETUP: one per level scene (Momentum > Build Level 01 adds it).
+
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class LevelManager : MonoBehaviour
+{
+    [SerializeField] private KeyCode restartKey = KeyCode.R;
+
+    public static LevelManager Instance { get; private set; }
+
+    public float ElapsedTime { get; private set; }
+    public int EnemiesTotal { get; private set; }
+    public int EnemiesDefeated { get; private set; }
+    public bool IsComplete { get; private set; }
+
+    /// <summary>(runTime, bestTime, isNewBest)</summary>
+    public event Action<float, float, bool> LevelCompleted;
+
+    private string BestTimeKey => "Momentum_BestTime_" + SceneManager.GetActiveScene().name;
+
+    /// <summary>Best time for this level in seconds, or 0 if never finished.</summary>
+    public float BestTime => PlayerPrefs.GetFloat(BestTimeKey, 0f);
+
+    private void Awake()
+    {
+        Instance = this;
+        EnemyBase.AnyEnemyDied += OnEnemyDied;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+        EnemyBase.AnyEnemyDied -= OnEnemyDied;
+    }
+
+    private void Start()
+    {
+        EnemiesTotal = FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length;
+    }
+
+    private void Update()
+    {
+        if (!IsComplete)
+        {
+            ElapsedTime += Time.deltaTime;
+        }
+
+        if (Input.GetKeyDown(restartKey))
+        {
+            Restart();
+        }
+    }
+
+    private void OnEnemyDied(EnemyBase enemy)
+    {
+        EnemiesDefeated++;
+    }
+
+    public void CompleteLevel()
+    {
+        if (IsComplete)
+        {
+            return;
+        }
+        IsComplete = true;
+
+        PlayerHealth player = FindFirstObjectByType<PlayerHealth>();
+        if (player != null)
+        {
+            player.IsInvulnerable = true;
+            player.SetControlsEnabled(false);
+        }
+
+        float best = BestTime;
+        bool isNewBest = best <= 0f || ElapsedTime < best;
+        if (isNewBest)
+        {
+            best = ElapsedTime;
+            PlayerPrefs.SetFloat(BestTimeKey, best);
+            PlayerPrefs.Save();
+        }
+
+        Debug.Log($"Level complete in {FormatTime(ElapsedTime)} (best {FormatTime(best)}), " +
+                  $"enemies {EnemiesDefeated}/{EnemiesTotal}.");
+        LevelCompleted?.Invoke(ElapsedTime, best, isNewBest);
+    }
+
+    public void Restart()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    /// <summary>Formats seconds as mm:ss.ff, e.g. 01:23.45.</summary>
+    public static string FormatTime(float seconds)
+    {
+        int minutes = (int)(seconds / 60f);
+        float rest = seconds - minutes * 60f;
+        return $"{minutes:00}:{rest:00.00}";
+    }
+}

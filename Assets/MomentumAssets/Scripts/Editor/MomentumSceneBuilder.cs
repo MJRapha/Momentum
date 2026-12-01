@@ -34,7 +34,7 @@
 using UnityEngine;
 using UnityEditor;
 
-public static class MomentumSceneBuilder
+public static partial class MomentumSceneBuilder
 {
     private const string RootFolder = "Assets/MomentumAssets";
     private const string MaterialsFolder = "Assets/MomentumAssets/Materials";
@@ -136,13 +136,7 @@ public static class MomentumSceneBuilder
 
         int levelMask = LayerMask.GetMask("Ground", "Wall");
 
-        if (Object.FindFirstObjectByType<NavMeshBaker>() == null)
-        {
-            GameObject bakerObject = new GameObject("NavMeshBaker");
-            Undo.RegisterCreatedObjectUndo(bakerObject, "Create NavMeshBaker");
-            NavMeshBaker baker = bakerObject.AddComponent<NavMeshBaker>();
-            AssignLayerMask(baker, "geometryLayers", levelMask, isMask: true);
-        }
+        EnsureNavMeshBaker(levelMask);
 
         Material gruntMat = CreateOrLoadMaterial("Enemy_Red", new Color(0.80f, 0.20f, 0.20f));
         Material shooterMat = CreateOrLoadMaterial("Enemy_Purple", new Color(0.55f, 0.25f, 0.85f));
@@ -162,6 +156,19 @@ public static class MomentumSceneBuilder
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         Debug.Log("Enemies added. Save the scene (Ctrl+S), then press Play. " +
                   "Red = Grunt (melee), purple = Shooter (ranged).");
+    }
+
+    private static void EnsureNavMeshBaker(int levelMask)
+    {
+        if (Object.FindFirstObjectByType<NavMeshBaker>() != null)
+        {
+            return;
+        }
+
+        GameObject bakerObject = new GameObject("NavMeshBaker");
+        Undo.RegisterCreatedObjectUndo(bakerObject, "Create NavMeshBaker");
+        NavMeshBaker baker = bakerObject.AddComponent<NavMeshBaker>();
+        AssignLayerMask(baker, "geometryLayers", levelMask, isMask: true);
     }
 
     // Builds one enemy: a root with the collider + script (pivot at the feet),
@@ -227,7 +234,9 @@ public static class MomentumSceneBuilder
         Debug.Log("HUD added. Save the scene (Ctrl+S), then press Play.");
     }
 
-    private static void CreateCheckpointIfMissing(string name, Vector3 position, Quaternion rotation)
+    // triggerSize: width (X), height (Y), depth (Z) of the trigger; defaults to a 4 x 3 x 1 gate.
+    private static void CreateCheckpointIfMissing(string name, Vector3 position, Quaternion rotation,
+        Vector3? triggerSize = null)
     {
         if (GameObject.Find(name) != null)
         {
@@ -239,8 +248,9 @@ public static class MomentumSceneBuilder
         checkpoint.transform.SetPositionAndRotation(position, rotation);
         BoxCollider box = checkpoint.AddComponent<BoxCollider>();
         box.isTrigger = true;
-        box.center = new Vector3(0f, 1.5f, 0f);
-        box.size = new Vector3(4f, 3f, 1f);
+        Vector3 size = triggerSize ?? new Vector3(4f, 3f, 1f);
+        box.center = new Vector3(0f, size.y * 0.5f, 0f);
+        box.size = size;
         checkpoint.AddComponent<Checkpoint>();
     }
 
