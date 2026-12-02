@@ -21,6 +21,9 @@ public class CameraLook : MonoBehaviour
     private float pitch;
     private Camera cam;
 
+    /// <summary>Camera roll in degrees (set by CameraEffects for wall-run tilt and shake).</summary>
+    public float Roll { get; set; }
+
     private void Start()
     {
         Cursor.lockState = CursorLockMode.Locked;
@@ -59,7 +62,7 @@ public class CameraLook : MonoBehaviour
         pitch -= mouseY;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
-        transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        transform.localRotation = Quaternion.Euler(pitch, 0f, Roll);
 
         if (playerBody != null)
         {

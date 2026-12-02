@@ -231,6 +231,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * Time.deltaTime);
     }
 
+    /// <summary>Plays a sound at this enemy's position (3D).</summary>
+    protected void PlaySound(AudioClip clip, float volume = 1f)
+    {
+        Sfx.PlayAt(clip, transform.position + Vector3.up, volume);
+    }
+
     /// <summary>0 = normal color, 1 = full warning color (attack about to land).</summary>
     protected void SetTelegraph(float amount)
     {
@@ -250,6 +256,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         flashTimer = 0.12f;
         isAggro = true; // getting hit always gets the enemy's attention
         Debug.Log($"{name} took {amount:F1} damage ({Mathf.Max(health, 0f):F1}/{maxHealth} HP left).");
+        Sfx.PlayAt(SfxLibrary.EnemyHit, transform.position + Vector3.up, 0.8f);
 
         // Knock back away from the player; harder (faster) hits launch further.
         Vector3 away = playerTransform != null
@@ -287,6 +294,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     {
         isDead = true;
         Debug.Log($"{name} destroyed.");
+        Sfx.PlayAt(SfxLibrary.EnemyDeath, transform.position + Vector3.up, 1f);
+        if (renderers.Length > 0)
+        {
+            // Burst of body-colored chunks.
+            Fx.Debris(transform.position + Vector3.up, renderers[0].sharedMaterial, baseColors[0], 14, 7f, 0.25f);
+        }
         AnyEnemyDied?.Invoke(this);
 
         if (agent != null)

@@ -53,6 +53,10 @@ public class EnemyProjectile : MonoBehaviour
             {
                 player.TakeDamage(damage, hit.point);
             }
+
+            Sfx.PlayAt(SfxLibrary.ProjectileImpact, hit.point, 0.7f);
+            Renderer body = GetComponent<Renderer>();
+            Fx.Debris(hit.point, body != null ? body.sharedMaterial : null, new Color(1f, 0.85f, 0.2f), 5, 4f, 0.1f, 0.4f);
             Destroy(gameObject);
             return;
         }

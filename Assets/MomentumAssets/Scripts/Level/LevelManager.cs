@@ -129,6 +129,7 @@ public class LevelManager : MonoBehaviour
 
     public void Restart()
     {
+        Time.timeScale = 1f; // in case a hit-stop was running
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 

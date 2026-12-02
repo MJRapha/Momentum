@@ -64,6 +64,7 @@ public class EnemyShooter : EnemyBase
             if (cooldownTimer <= 0f)
             {
                 windUpTimer = 0f; // start the wind-up
+                PlaySound(SfxLibrary.EnemyWindUp, 0.5f);
             }
         }
     }
@@ -82,6 +83,7 @@ public class EnemyShooter : EnemyBase
         Vector3 origin = EyePosition + transform.forward * 0.7f;
         Vector3 direction = PlayerCenter - origin;
         EnemyProjectile.Spawn(origin, direction, projectileSpeed, projectileDamage, projectileMaterial);
+        PlaySound(SfxLibrary.EnemyShoot, 0.8f);
     }
 
     protected override void OnStaggered()

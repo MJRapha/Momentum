@@ -46,6 +46,7 @@ public class EnemyGrunt : EnemyBase
             if (cooldownTimer <= 0f)
             {
                 windUpTimer = 0f; // start the wind-up
+                PlaySound(SfxLibrary.EnemyWindUp, 0.6f);
             }
         }
         else
