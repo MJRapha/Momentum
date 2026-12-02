@@ -20,6 +20,9 @@ public class CameraEffects : MonoBehaviour
     [Header("Wall-run tilt")]
     [SerializeField] private float wallRunTilt = 8f;    // degrees; make negative to tilt the other way
 
+    [Header("Crouch / slide")]
+    [SerializeField] private float crouchCameraDrop = 0.7f; // meters the camera lowers while sliding
+
     [Header("Shake")]
     [SerializeField] private float maxShakeOffset = 0.25f;
     [SerializeField] private float maxShakeRoll = 3f;
@@ -83,7 +86,9 @@ public class CameraEffects : MonoBehaviour
         // Shake (squared so small trauma is subtle and big trauma is punchy)
         trauma = Mathf.Max(0f, trauma - shakeDecay * dt);
         float shake = trauma * trauma;
-        transform.localPosition = basePosition + Random.insideUnitSphere * maxShakeOffset * shake;
+        float crouch = movement != null ? movement.CrouchAmount : 0f;
+        transform.localPosition = basePosition + Vector3.down * crouchCameraDrop * crouch
+                                  + Random.insideUnitSphere * maxShakeOffset * shake;
         float shakeRoll = Random.Range(-1f, 1f) * maxShakeRoll * shake;
 
         if (look != null)

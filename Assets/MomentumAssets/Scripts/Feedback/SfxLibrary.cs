@@ -29,6 +29,11 @@ public static class SfxLibrary
         SfxSynth.Tone(180f, 1200f, 0.35f, W.Triangle, 0.5f),
         SfxSynth.Noise(0.35f, 0.3f, 0.05f, 0.5f, 0.01f, 5)));
 
+    public static AudioClip Slide => Get("Slide", () => SfxSynth.Noise(0.45f, 0.55f, 0.04f, 0.12f, 0.02f, 17));
+    public static AudioClip Dash => Get("Dash", () => SfxSynth.Mix(
+        SfxSynth.Noise(0.22f, 0.6f, 0.2f, 0.7f, 0.005f, 18),
+        SfxSynth.Tone(300f, 900f, 0.18f, W.Triangle, 0.35f)));
+
     // ---- Grapple ----
     public static AudioClip GrappleFire => Get("GrappleFire", () => SfxSynth.Mix(
         SfxSynth.Tone(1400f, 500f, 0.12f, W.Saw, 0.35f),

@@ -61,6 +61,7 @@ public class MomentumHUD : MonoBehaviour
     private Text damageText;
 
     // Crosshair
+    private Text dashText;
     private Image crosshairDot;
     private Image[] crosshairTicks;
 
@@ -278,6 +279,14 @@ public class MomentumHUD : MonoBehaviour
         bool grappling = grapple != null && grapple.IsGrappling;
         bool canGrapple = !dead && grapple != null && grapple.enabled && !grappling && grapple.CanGrapple();
 
+        if (movement != null)
+        {
+            // DASH label: bright when a dash is available, faded while recharging.
+            dashText.enabled = !dead;
+            dashText.color = movement.DashReady ? new Color(grappleReadyColor.r, grappleReadyColor.g, grappleReadyColor.b, 0.9f)
+                                                : new Color(1f, 1f, 1f, 0.2f);
+        }
+
         foreach (Image tick in crosshairTicks)
         {
             tick.enabled = !dead && (canGrapple || grappling);
@@ -403,6 +412,9 @@ public class MomentumHUD : MonoBehaviour
     {
         Vector2 center = new Vector2(0.5f, 0.5f);
         crosshairDot = CreateImage(root, "CrosshairDot", Color.white, center, center, Vector2.zero, new Vector2(6f, 6f));
+        dashText = CreateText(root, "DashReady", "DASH", 16, TextAnchor.MiddleCenter,
+            center, center, new Vector2(0f, -44f), new Vector2(120f, 24f));
+        dashText.fontStyle = FontStyle.Bold;
 
         // Four short ticks around the dot, shown when the grapple can latch on.
         const float gap = 14f;

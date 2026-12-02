@@ -1,12 +1,23 @@
 // PlayerMovementController.cs
 //
 // Core movement for "Momentum". Handles running, jumping, double jumping,
-// wall running, wall jumping and grapple pulls. Built on Unity's
-// CharacterController (no Rigidbody needed).
+// wall running, wall jumping, sliding, dashing and grapple pulls. Built on
+// Unity's CharacterController (no Rigidbody needed).
 //
 // This script is the ONLY place that calls controller.Move(). Other
 // movement sources (e.g. GrappleHookController) feed velocity into it, so
 // speed from any source is preserved and shows up in CurrentSpeed/Velocity.
+//
+// Forgiveness helpers:
+//   - Coyote time: you can still jump for a moment after running off a ledge.
+//   - Jump buffer: pressing jump just before landing still jumps on landing.
+//
+// Momentum tools:
+//   - Slide (C or Left Ctrl while moving on the ground): a speed boost, low
+//     friction, faster downhill. Jumping out of a slide keeps the speed, so
+//     slide -> jump -> land -> slide chains build momentum.
+//   - Dash (Q): a quick burst in the direction you're moving (or looking).
+//     One dash per air-time; refreshed on landing or wall-running.
 //
 // SETUP:
 //   1. Create an empty GameObject named "Player".
@@ -18,7 +29,7 @@
 //      (Momentum > Build Gray-Box Test Level does all of this for you.)
 //
 // INPUT (default Unity Input Manager):
-//   Horizontal / Vertical -> WASD, Jump -> Space, Left Shift -> sprint
+//   WASD move, Space jump, Left Shift sprint, C / Left Ctrl slide, Q dash
 
 using System;
 using UnityEngine;
@@ -41,6 +52,8 @@ public class PlayerMovementController : MonoBehaviour
     [SerializeField] private float gravity = -25f;
     [SerializeField] private float groundCheckDistance = 0.2f;
     [SerializeField] private LayerMask groundLayer;
+    [SerializeField] private float coyoteTime = 0.12f;   // grace period to jump after leaving a ledge
+    [SerializeField] private float jumpBufferTime = 0.12f; // a jump pressed this early before landing still counts
 
     [Header("Wall Run")]
     [SerializeField] private LayerMask wallLayer;
@@ -55,13 +68,36 @@ public class PlayerMovementController : MonoBehaviour
     [SerializeField] private float wallJumpForwardForce = 4f;  // keeps you moving forward
     [SerializeField] private float wallJumpLockTime = 0.25f;   // no re-grab / air-steering right after the jump
 
+    [Header("Slide")]
+    [SerializeField] private KeyCode slideKey = KeyCode.C;
+    [SerializeField] private KeyCode slideKeyAlt = KeyCode.LeftControl;
+    [SerializeField] private float slideMinStartSpeed = 4f;   // need at least this much speed to start a slide
+    [SerializeField] private float slideBoost = 4f;           // extra speed when a slide starts
+    [SerializeField] private float slideBoostCooldown = 1.2f; // so slide-spamming can't stack boosts
+    [SerializeField] private float slideFriction = 5f;        // speed lost per second while sliding on flat ground
+    [SerializeField] private float slideSlopeAcceleration = 1f; // how strongly slopes speed you up
+    [SerializeField] private float slideEndSpeed = 3f;        // slide stops below this speed
+    [SerializeField] private float slideSteering = 1.5f;
+    [SerializeField] private float crouchHeight = 1.1f;
+    [SerializeField] private float crouchMoveMultiplier = 0.5f; // walking speed while stuck crouched under something
+
+    [Header("Dash")]
+    [SerializeField] private KeyCode dashKey = KeyCode.Q;
+    [SerializeField] private float dashSpeed = 22f;     // minimum speed during a dash (faster speeds are kept)
+    [SerializeField] private float dashDuration = 0.15f;
+    [SerializeField] private float dashCooldown = 0.9f;
+
     private CharacterController controller;
     private GrappleHookController grapple;
     private Vector3 velocity;
     private Vector3 currentMoveDirection;
 
     private bool isGrounded;
+    private bool wasGrounded;
     private bool hasDoubleJumped;
+    private Vector3 groundNormal = Vector3.up;
+    private float coyoteTimer;
+    private float jumpBufferTimer;
 
     private bool isWallRunning;
     private float wallRunTimer;
@@ -71,6 +107,17 @@ public class PlayerMovementController : MonoBehaviour
     private Collider lastWallCollider; // the wall we just left; can't be re-grabbed until we land
     private float wallJumpLockTimer;
 
+    private bool isSliding;
+    private float slideBoostTimer;
+    private float standingHeight;
+    private float crouchBlend; // 0 = standing, 1 = fully crouched
+
+    private bool isDashing;
+    private float dashTimer;
+    private float dashCooldownTimer;
+    private bool airDashAvailable = true;
+    private Vector3 dashVelocity;
+
     // Exposed so other scripts (e.g. the momentum attack) can read current speed.
     /// <summary>Horizontal speed (m/s), from any movement source including the grapple.</summary>
     public float CurrentSpeed { get; private set; }
@@ -78,6 +125,12 @@ public class PlayerMovementController : MonoBehaviour
     public Vector3 Velocity => velocity;
     public bool IsWallRunning => isWallRunning;
     public bool IsGrounded => isGrounded;
+    public bool IsSliding => isSliding;
+    public bool IsDashing => isDashing;
+    /// <summary>True when a dash can be used right now (for the HUD).</summary>
+    public bool DashReady => dashCooldownTimer <= 0f && (isGrounded || airDashAvailable || isWallRunning);
+    /// <summary>0 = standing, 1 = fully crouched/sliding (the camera lowers with it).</summary>
+    public float CrouchAmount => crouchBlend;
 
     /// <summary>+1 = wall-running on a wall to the right, -1 = to the left, 0 = not wall-running.</summary>
     public int WallSide => !isWallRunning ? 0 : (Vector3.Dot(wallNormal, transform.right) < 0f ? 1 : -1);
@@ -88,10 +141,10 @@ public class PlayerMovementController : MonoBehaviour
     public event Action WallRunStarted;
     public event Action WallJumped;
     public event Action Launched;
+    public event Action SlideStarted;
+    public event Action Dashed;
     /// <summary>Fired on touching down; the value is the downward speed at impact (m/s).</summary>
     public event Action<float> Landed;
-
-    private bool wasGrounded;
 
     private Vector3 BodyCenter => transform.position + controller.center;
 
@@ -99,6 +152,7 @@ public class PlayerMovementController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         grapple = GetComponent<GrappleHookController>();
+        standingHeight = controller.height;
 
         // Sound & visual feedback live in their own component; add it if missing.
         if (GetComponent<PlayerFeedback>() == null)
@@ -114,39 +168,78 @@ public class PlayerMovementController : MonoBehaviour
             return; // time is frozen; also ignore jump presses
         }
 
-        if (wallJumpLockTimer > 0f)
+        float dt = Time.deltaTime;
+        TickTimers(dt);
+
+        if (Input.GetButtonDown("Jump"))
         {
-            wallJumpLockTimer -= Time.deltaTime;
+            jumpBufferTimer = jumpBufferTime;
         }
 
         CheckGround();
 
-        if (grapple != null && grapple.IsGrappling)
+        bool grappling = grapple != null && grapple.IsGrappling;
+        if (grappling && Input.GetKeyDown(dashKey) && CanDash())
+        {
+            // Dashing cancels the grapple.
+            grapple.StopGrapple();
+            StartDash();
+            grappling = false;
+        }
+
+        if (grappling)
         {
             HandleGrappleMovement();
         }
         else
         {
-            CheckWallRun();
-
-            if (isWallRunning)
+            if (!isDashing && Input.GetKeyDown(dashKey) && CanDash())
             {
-                HandleWallRunMovement();
+                StartDash();
             }
-            else if (wallJumpLockTimer <= 0f)
-            {
-                HandleGroundAndAirMovement();
-            }
-            // While the wall-jump lock is active we keep the launch velocity untouched.
 
-            HandleJumpInput();
-            ApplyGravity();
+            if (isDashing)
+            {
+                HandleDashMovement(dt);
+            }
+            else
+            {
+                HandleSlideInput();
+                CheckWallRun();
+
+                if (isWallRunning)
+                {
+                    HandleWallRunMovement();
+                }
+                else if (isSliding)
+                {
+                    HandleSlideMovement(dt);
+                }
+                else if (wallJumpLockTimer <= 0f)
+                {
+                    HandleGroundAndAirMovement();
+                }
+                // While the wall-jump lock is active we keep the launch velocity untouched.
+
+                HandleJumpInput();
+                ApplyGravity();
+            }
         }
 
-        controller.Move(velocity * Time.deltaTime);
+        UpdateCrouch(dt);
+        controller.Move(velocity * dt);
 
         Vector3 horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
         CurrentSpeed = horizontalVelocity.magnitude;
+    }
+
+    private void TickTimers(float dt)
+    {
+        if (wallJumpLockTimer > 0f) wallJumpLockTimer -= dt;
+        if (jumpBufferTimer > 0f) jumpBufferTimer -= dt;
+        if (dashCooldownTimer > 0f) dashCooldownTimer -= dt;
+        if (slideBoostTimer > 0f) slideBoostTimer -= dt;
+        if (!isGrounded && coyoteTimer > 0f) coyoteTimer -= dt;
     }
 
     /// <summary>
@@ -160,14 +253,20 @@ public class PlayerMovementController : MonoBehaviour
         CurrentSpeed = 0f;
         hasDoubleJumped = false;
         wallJumpLockTimer = 0f;
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
         lastWallCollider = null;
         currentWallCollider = null;
+        isDashing = false;
+        dashCooldownTimer = 0f;
+        airDashAvailable = true;
+        isSliding = false;
         EndWallRun();
     }
 
     /// <summary>
     /// Sets the player's velocity outright (jump pads, explosions...). Cancels
-    /// grapple and wall-run, and refreshes the double jump.
+    /// grapple, dash, slide and wall-run, and refreshes the double jump.
     /// </summary>
     public void Launch(Vector3 newVelocity)
     {
@@ -176,13 +275,19 @@ public class PlayerMovementController : MonoBehaviour
             grapple.StopGrapple();
         }
         EndWallRun();
+        isDashing = false;
+        isSliding = false;
 
         velocity = newVelocity;
         currentMoveDirection = new Vector3(newVelocity.x, 0f, newVelocity.z);
         hasDoubleJumped = false;
+        airDashAvailable = true;
+        coyoteTimer = 0f;
         wallJumpLockTimer = 0.2f; // keep the launch untouched for a moment
         Launched?.Invoke();
     }
+
+    // ---------------- Ground ----------------
 
     private void CheckGround()
     {
@@ -195,13 +300,14 @@ public class PlayerMovementController : MonoBehaviour
             origin,
             radius,
             Vector3.down,
-            out _,
+            out RaycastHit hit,
             groundCheckDistance + 0.05f,
             groundLayer,
             QueryTriggerInteraction.Ignore);
 
         // Moving upward (just jumped / launched) never counts as grounded.
         isGrounded = hitGround && velocity.y <= 0.1f;
+        groundNormal = isGrounded ? hit.normal : Vector3.up;
 
         if (isGrounded && !wasGrounded)
         {
@@ -212,6 +318,8 @@ public class PlayerMovementController : MonoBehaviour
         if (isGrounded)
         {
             hasDoubleJumped = false;
+            airDashAvailable = true;
+            coyoteTimer = coyoteTime;
             lastWallCollider = null; // landing makes every wall grabbable again
             if (velocity.y < 0f)
             {
@@ -220,15 +328,23 @@ public class PlayerMovementController : MonoBehaviour
         }
     }
 
-    private void HandleGroundAndAirMovement()
+    private Vector3 GetInputDirection()
     {
         float horizontalInput = Input.GetAxisRaw("Horizontal");
         float verticalInput = Input.GetAxisRaw("Vertical");
+        Vector3 inputDirection = transform.right * horizontalInput + transform.forward * verticalInput;
+        return Vector3.ClampMagnitude(inputDirection, 1f);
+    }
 
-        Vector3 inputDirection = (transform.right * horizontalInput + transform.forward * verticalInput);
-        inputDirection = Vector3.ClampMagnitude(inputDirection, 1f);
+    private void HandleGroundAndAirMovement()
+    {
+        Vector3 inputDirection = GetInputDirection();
 
         float targetSpeed = moveSpeed * (Input.GetKey(KeyCode.LeftShift) ? sprintMultiplier : 1f);
+        if (crouchBlend > 0.5f)
+        {
+            targetSpeed *= crouchMoveMultiplier; // stuck crouched under something low
+        }
         Vector3 targetVelocity = inputDirection * targetSpeed;
 
         float lerpFactor = acceleration * Time.deltaTime * (isGrounded ? 1f : airControlMultiplier);
@@ -254,29 +370,43 @@ public class PlayerMovementController : MonoBehaviour
         velocity.z = currentMoveDirection.z;
     }
 
+    // ---------------- Jumping ----------------
+
     private void HandleJumpInput()
     {
-        if (!Input.GetButtonDown("Jump"))
+        if (jumpBufferTimer <= 0f)
         {
             return;
         }
+
+        bool pressedThisFrame = Input.GetButtonDown("Jump");
 
         if (isWallRunning)
         {
             WallJump();
+            jumpBufferTimer = 0f;
             return;
         }
 
-        if (isGrounded)
+        // On the ground, or just walked off a ledge (coyote time).
+        if (isGrounded || coyoteTimer > 0f)
         {
             velocity.y = jumpForce;
+            coyoteTimer = 0f;
+            jumpBufferTimer = 0f;
+            isSliding = false; // jumping out of a slide keeps its speed
             Jumped?.Invoke();
+            return;
         }
-        else if (!hasDoubleJumped)
+
+        // Double jump happens immediately on the press; if it's already used,
+        // the press stays buffered and fires as a normal jump on landing.
+        if (pressedThisFrame && !hasDoubleJumped)
         {
             velocity.y = doubleJumpForce;
-            DoubleJumped?.Invoke();
             hasDoubleJumped = true;
+            jumpBufferTimer = 0f;
+            DoubleJumped?.Invoke();
         }
     }
 
@@ -286,11 +416,152 @@ public class PlayerMovementController : MonoBehaviour
         velocity.y += currentGravity * Time.deltaTime;
     }
 
+    // ---------------- Slide & crouch ----------------
+
+    private bool SlideHeld => Input.GetKey(slideKey) || Input.GetKey(slideKeyAlt);
+
+    private void HandleSlideInput()
+    {
+        if (!isSliding)
+        {
+            if (SlideHeld && isGrounded && CurrentSpeed >= slideMinStartSpeed)
+            {
+                StartSlide();
+            }
+            return;
+        }
+
+        // Releasing the key, leaving the ground or slowing down ends the slide.
+        if (!SlideHeld || !isGrounded)
+        {
+            isSliding = false;
+        }
+    }
+
+    private void StartSlide()
+    {
+        isSliding = true;
+
+        Vector3 direction = new Vector3(velocity.x, 0f, velocity.z);
+        direction = direction.sqrMagnitude > 0.01f ? direction.normalized : transform.forward;
+
+        float speed = CurrentSpeed;
+        if (slideBoostTimer <= 0f)
+        {
+            speed += slideBoost;
+            slideBoostTimer = slideBoostCooldown;
+        }
+
+        velocity.x = direction.x * speed;
+        velocity.z = direction.z * speed;
+        currentMoveDirection = new Vector3(velocity.x, 0f, velocity.z);
+        SlideStarted?.Invoke();
+    }
+
+    private void HandleSlideMovement(float dt)
+    {
+        Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
+
+        // Slopes: the ground normal leans downhill, so its horizontal part
+        // points the way gravity would pull a sliding object.
+        Vector3 downhill = new Vector3(groundNormal.x, 0f, groundNormal.z);
+        horizontal += downhill * (-gravity) * slideSlopeAcceleration * dt;
+
+        // Friction slows you down on flat ground.
+        float speed = Mathf.Max(0f, horizontal.magnitude - slideFriction * dt);
+
+        // A little steering.
+        Vector3 direction = horizontal.sqrMagnitude > 0.0001f ? horizontal.normalized : transform.forward;
+        Vector3 input = GetInputDirection();
+        if (input.sqrMagnitude > 0.01f)
+        {
+            direction = Vector3.Slerp(direction, input.normalized, slideSteering * dt).normalized;
+        }
+
+        horizontal = direction * speed;
+        velocity.x = horizontal.x;
+        velocity.z = horizontal.z;
+        currentMoveDirection = horizontal;
+
+        if (speed < slideEndSpeed)
+        {
+            isSliding = false;
+        }
+    }
+
+    // Lowers the collider (and camera, via CrouchAmount) while sliding, and
+    // only stands back up when there's room overhead.
+    private void UpdateCrouch(float dt)
+    {
+        bool wantCrouch = isSliding || (crouchBlend > 0.01f && !HasHeadroom());
+        float target = wantCrouch ? 1f : 0f;
+        crouchBlend = Mathf.MoveTowards(crouchBlend, target, 8f * dt);
+
+        float height = Mathf.Lerp(standingHeight, crouchHeight, crouchBlend);
+        controller.height = height;
+        controller.center = new Vector3(0f, height * 0.5f, 0f);
+    }
+
+    private bool HasHeadroom()
+    {
+        float radius = controller.radius * 0.95f;
+        Vector3 bottom = transform.position + Vector3.up * (radius + 0.05f);
+        Vector3 top = transform.position + Vector3.up * (standingHeight - radius);
+        return !Physics.CheckCapsule(bottom, top, radius, groundLayer | wallLayer, QueryTriggerInteraction.Ignore);
+    }
+
+    // ---------------- Dash ----------------
+
+    private bool CanDash()
+    {
+        return dashCooldownTimer <= 0f && (isGrounded || airDashAvailable || isWallRunning);
+    }
+
+    private void StartDash()
+    {
+        Vector3 direction = GetInputDirection();
+        if (direction.sqrMagnitude < 0.01f)
+        {
+            direction = transform.forward;
+        }
+        direction.y = 0f;
+        direction.Normalize();
+
+        float speed = Mathf.Max(dashSpeed, CurrentSpeed);
+        dashVelocity = direction * speed;
+
+        if (!isGrounded && !isWallRunning)
+        {
+            airDashAvailable = false;
+        }
+
+        EndWallRun();
+        isSliding = false;
+        isDashing = true;
+        dashTimer = dashDuration;
+        dashCooldownTimer = dashCooldown;
+        Dashed?.Invoke();
+    }
+
+    private void HandleDashMovement(float dt)
+    {
+        // A short, flat burst: no gravity during the dash.
+        velocity = dashVelocity;
+        currentMoveDirection = dashVelocity;
+
+        dashTimer -= dt;
+        if (dashTimer <= 0f)
+        {
+            isDashing = false; // the speed carries on (kept in the air, slowed by ground friction)
+        }
+    }
+
     // ---------------- Grapple ----------------
 
     private void HandleGrappleMovement()
     {
         EndWallRun();
+        isSliding = false;
 
         // Pull velocity replaces our own. Gravity is skipped so it can't build
         // up during the pull. When the grapple releases, 'velocity' still holds
@@ -303,6 +574,7 @@ public class PlayerMovementController : MonoBehaviour
             // Jump out of the grapple, keeping horizontal momentum.
             grapple.StopGrapple();
             velocity.y = Mathf.Max(velocity.y, jumpForce);
+            jumpBufferTimer = 0f;
             Jumped?.Invoke();
             hasDoubleJumped = false;
         }
@@ -369,7 +641,8 @@ public class PlayerMovementController : MonoBehaviour
         WallRunStarted?.Invoke();
         wallRunTimer = 0f;
         wallRunEntrySpeed = Mathf.Max(wallRunSpeed, CurrentSpeed); // keep incoming momentum
-        hasDoubleJumped = false; // grabbing a wall refreshes the double jump
+        hasDoubleJumped = false; // grabbing a wall refreshes the double jump...
+        airDashAvailable = true; // ...and the air dash
         if (velocity.y < 0f)
         {
             velocity.y = 0f; // "catch" the wall instead of sliding down fast
@@ -407,6 +680,7 @@ public class PlayerMovementController : MonoBehaviour
 
         lastWallCollider = currentWallCollider; // this wall can't be re-grabbed until we land
         wallJumpLockTimer = wallJumpLockTime;
+        coyoteTimer = 0f;
         EndWallRun();
         WallJumped?.Invoke();
     }

@@ -114,7 +114,7 @@ public static partial class MomentumSceneBuilder
         Platform("Start", -6f, 6f, -8f, 20f, 0f);
         CreateCheckpointIfMissing("Checkpoint_Start", new Vector3(0f, 0f, 0f), Quaternion.identity, new Vector3(12f, 10f, 2f));
         Sign("Sign_Controls", new Vector3(0f, 3.2f, 10f),
-            "W A S D - move     SHIFT - sprint\nSPACE - jump     SPACE in the air - double jump");
+            "W A S D - move     SHIFT - sprint     SPACE - jump (again in the air: double jump)\nC - slide (keeps your speed)     Q - dash");
 
         // ---- 1. Gap jumps ----
         Platform("Gap_1", -3f, 3f, 24f, 30f, 0f);

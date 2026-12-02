@@ -63,7 +63,7 @@ public class MainMenu : MonoBehaviour
         MenuUI.CreateText(main, "BestTime", bestText, 28, new Vector2(0f, -240f), new Vector2(1000f, 40f)).color = MenuUI.Accent;
 
         MenuUI.CreateText(main, "Controls",
-            "WASD move   SPACE jump   SHIFT sprint   LMB grapple   RMB attack   ESC pause   R restart",
+            "WASD move   SPACE jump   SHIFT sprint   C slide   Q dash   LMB grapple   RMB attack   ESC pause   R restart",
             22, new Vector2(0f, -470f), new Vector2(1800f, 40f)).color = new Color(1f, 1f, 1f, 0.5f);
 
         settingsPanel = MenuUI.CreateSettingsPanel(canvas, ShowMain).gameObject;

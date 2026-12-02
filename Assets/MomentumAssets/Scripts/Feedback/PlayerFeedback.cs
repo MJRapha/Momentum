@@ -59,6 +59,8 @@ public class PlayerFeedback : MonoBehaviour
         movement.WallJumped += OnWallJumped;
         movement.Landed += OnLanded;
         movement.Launched += OnLaunched;
+        movement.SlideStarted += OnSlideStarted;
+        movement.Dashed += OnDashed;
 
         if (grapple != null)
         {
@@ -87,6 +89,8 @@ public class PlayerFeedback : MonoBehaviour
         movement.WallJumped -= OnWallJumped;
         movement.Landed -= OnLanded;
         movement.Launched -= OnLaunched;
+        movement.SlideStarted -= OnSlideStarted;
+        movement.Dashed -= OnDashed;
 
         if (grapple != null)
         {
@@ -149,6 +153,14 @@ public class PlayerFeedback : MonoBehaviour
     {
         Sfx.Play(SfxLibrary.Launch, 0.7f);
         CameraEffects.Shake(0.25f);
+    }
+
+    private void OnSlideStarted() => Sfx.Play(SfxLibrary.Slide, 0.6f);
+
+    private void OnDashed()
+    {
+        Sfx.Play(SfxLibrary.Dash, 0.7f);
+        CameraEffects.Shake(0.12f);
     }
 
     private void OnLanded(float fallSpeed)
