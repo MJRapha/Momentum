@@ -100,6 +100,7 @@ public static partial class MomentumSceneBuilder
 
         new GameObject("LevelManager").AddComponent<LevelManager>();
         AddHUDToScene();
+        AddPauseMenuToScene();
         EnsureNavMeshBaker(levelMask);
 
         GameObject killZone = new GameObject("KillZone");

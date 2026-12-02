@@ -444,7 +444,7 @@ public class MomentumHUD : MonoBehaviour
             center, center, new Vector2(0f, -10f), new Vector2(700f, 44f));
         completeEnemiesText = CreateText(panelRect, "Enemies", "", 24, TextAnchor.MiddleCenter,
             center, center, new Vector2(0f, -60f), new Vector2(700f, 40f));
-        CreateText(panelRect, "Hint", "Press R to play again", 22, TextAnchor.MiddleCenter,
+        CreateText(panelRect, "Hint", "R - play again        M - main menu", 22, TextAnchor.MiddleCenter,
             center, center, new Vector2(0f, -130f), new Vector2(700f, 40f)).color = new Color(1f, 1f, 1f, 0.7f);
 
         completePanel.SetActive(false);
