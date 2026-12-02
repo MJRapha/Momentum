@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: efa7306b6b8caff4c93a2a50d256ecfa
+  - enabled: 1
     path: Assets/MomentumGame.unity
     guid: 28f6660f001010f46b9bb8516b97c57e
   - enabled: 0
