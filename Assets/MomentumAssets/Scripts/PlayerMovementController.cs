@@ -20,6 +20,7 @@
 // INPUT (default Unity Input Manager):
 //   Horizontal / Vertical -> WASD, Jump -> Space, Left Shift -> sprint
 
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
@@ -78,12 +79,32 @@ public class PlayerMovementController : MonoBehaviour
     public bool IsWallRunning => isWallRunning;
     public bool IsGrounded => isGrounded;
 
+    /// <summary>+1 = wall-running on a wall to the right, -1 = to the left, 0 = not wall-running.</summary>
+    public int WallSide => !isWallRunning ? 0 : (Vector3.Dot(wallNormal, transform.right) < 0f ? 1 : -1);
+
+    // Events for sound/visual feedback (see PlayerFeedback).
+    public event Action Jumped;
+    public event Action DoubleJumped;
+    public event Action WallRunStarted;
+    public event Action WallJumped;
+    public event Action Launched;
+    /// <summary>Fired on touching down; the value is the downward speed at impact (m/s).</summary>
+    public event Action<float> Landed;
+
+    private bool wasGrounded;
+
     private Vector3 BodyCenter => transform.position + controller.center;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
         grapple = GetComponent<GrappleHookController>();
+
+        // Sound & visual feedback live in their own component; add it if missing.
+        if (GetComponent<PlayerFeedback>() == null)
+        {
+            gameObject.AddComponent<PlayerFeedback>();
+        }
     }
 
     private void Update()
@@ -160,6 +181,7 @@ public class PlayerMovementController : MonoBehaviour
         currentMoveDirection = new Vector3(newVelocity.x, 0f, newVelocity.z);
         hasDoubleJumped = false;
         wallJumpLockTimer = 0.2f; // keep the launch untouched for a moment
+        Launched?.Invoke();
     }
 
     private void CheckGround()
@@ -180,6 +202,12 @@ public class PlayerMovementController : MonoBehaviour
 
         // Moving upward (just jumped / launched) never counts as grounded.
         isGrounded = hitGround && velocity.y <= 0.1f;
+
+        if (isGrounded && !wasGrounded)
+        {
+            Landed?.Invoke(Mathf.Max(0f, -velocity.y));
+        }
+        wasGrounded = isGrounded;
 
         if (isGrounded)
         {
@@ -242,10 +270,12 @@ public class PlayerMovementController : MonoBehaviour
         if (isGrounded)
         {
             velocity.y = jumpForce;
+            Jumped?.Invoke();
         }
         else if (!hasDoubleJumped)
         {
             velocity.y = doubleJumpForce;
+            DoubleJumped?.Invoke();
             hasDoubleJumped = true;
         }
     }
@@ -273,6 +303,7 @@ public class PlayerMovementController : MonoBehaviour
             // Jump out of the grapple, keeping horizontal momentum.
             grapple.StopGrapple();
             velocity.y = Mathf.Max(velocity.y, jumpForce);
+            Jumped?.Invoke();
             hasDoubleJumped = false;
         }
     }
@@ -335,6 +366,7 @@ public class PlayerMovementController : MonoBehaviour
     private void StartWallRun()
     {
         isWallRunning = true;
+        WallRunStarted?.Invoke();
         wallRunTimer = 0f;
         wallRunEntrySpeed = Mathf.Max(wallRunSpeed, CurrentSpeed); // keep incoming momentum
         hasDoubleJumped = false; // grabbing a wall refreshes the double jump
@@ -376,5 +408,6 @@ public class PlayerMovementController : MonoBehaviour
         lastWallCollider = currentWallCollider; // this wall can't be re-grabbed until we land
         wallJumpLockTimer = wallJumpLockTime;
         EndWallRun();
+        WallJumped?.Invoke();
     }
 }

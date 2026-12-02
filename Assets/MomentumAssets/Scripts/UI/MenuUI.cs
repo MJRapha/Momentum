@@ -139,7 +139,11 @@ public static class MenuUI
         colors.colorMultiplier = 1f;
         colors.fadeDuration = 0.08f;
         button.colors = colors;
-        button.onClick.AddListener(() => onClick());
+        button.onClick.AddListener(() =>
+        {
+            Sfx.PlayUI(SfxLibrary.UiClick);
+            onClick();
+        });
 
         CreateText(rect, "Label", label, 30, Vector2.zero, new Vector2(width, 64f), TextAnchor.MiddleCenter, FontStyle.Bold);
         return button;

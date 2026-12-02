@@ -13,6 +13,7 @@
 // INPUT: Fire2 (default: Right Mouse Button / Alt) to attack.
 
 using System.Collections.Generic;
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(PlayerMovementController))]
@@ -32,6 +33,12 @@ public class MomentumMeleeAttack : MonoBehaviour
     private PlayerMovementController movement;
     private float cooldownTimer;
     private readonly HashSet<IDamageable> hitThisSwing = new HashSet<IDamageable>();
+
+    // Events for sound/visual feedback (see PlayerFeedback).
+    /// <summary>Fired on every swing with the damage it carries.</summary>
+    public event Action<float> Swung;
+    /// <summary>Fired for each target hit: (damage, hit point).</summary>
+    public event Action<float, Vector3> HitLanded;
 
     /// <summary>Damage a swing would deal right now (used by the HUD).</summary>
     public float PredictedDamage => baseDamage + (movement != null ? movement.Velocity.magnitude : 0f) * damagePerSpeedUnit;
@@ -68,6 +75,7 @@ public class MomentumMeleeAttack : MonoBehaviour
 
         // Full 3D speed, so grapple pulls and dives count as momentum too.
         float damage = PredictedDamage;
+        Swung?.Invoke(damage);
 
         Collider[] hits = Physics.OverlapSphere(
             playerCamera.position + playerCamera.forward * attackRange,
@@ -86,7 +94,9 @@ public class MomentumMeleeAttack : MonoBehaviour
                 continue; // not damageable, or already hit by this swing via another collider
             }
 
-            damageable.TakeDamage(damage, hitCollider.ClosestPoint(playerCamera.position));
+            Vector3 hitPoint = hitCollider.ClosestPoint(playerCamera.position);
+            damageable.TakeDamage(damage, hitPoint);
+            HitLanded?.Invoke(damage, hitPoint);
         }
     }
 

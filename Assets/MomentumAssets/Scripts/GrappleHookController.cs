@@ -21,6 +21,7 @@
 //
 // INPUT: Fire1 (default: Left Mouse Button / Ctrl) hold to grapple, release to let go.
 
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(PlayerMovementController))]
@@ -44,6 +45,10 @@ public class GrappleHookController : MonoBehaviour
     private Vector3 lastPullVelocity;
 
     public bool IsGrappling => isGrappling;
+
+    // Events for sound/visual feedback (see PlayerFeedback).
+    public event Action<Vector3> GrappleStarted;
+    public event Action GrappleEnded;
     public Vector3 GrapplePoint => grapplePoint;
 
     private Vector3 BodyCenter => controller != null ? transform.position + controller.center : transform.position;
@@ -129,6 +134,7 @@ public class GrappleHookController : MonoBehaviour
         {
             isGrappling = true;
             grapplePoint = point;
+            GrappleStarted?.Invoke(point);
 
             if (rope != null)
             {
@@ -175,6 +181,10 @@ public class GrappleHookController : MonoBehaviour
 
     public void StopGrapple()
     {
+        if (isGrappling)
+        {
+            GrappleEnded?.Invoke();
+        }
         isGrappling = false;
         if (rope != null)
         {

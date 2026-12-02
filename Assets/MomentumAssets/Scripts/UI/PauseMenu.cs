@@ -35,6 +35,7 @@ public class PauseMenu : MonoBehaviour
         // Never leave the game frozen when this scene unloads.
         IsPaused = false;
         Time.timeScale = 1f;
+        AudioListener.pause = false;
     }
 
     private void Update()
@@ -62,6 +63,7 @@ public class PauseMenu : MonoBehaviour
     {
         IsPaused = true;
         Time.timeScale = 0f;
+        AudioListener.pause = true; // game sounds pause too (menu clicks still play)
         root.SetActive(true);
         ShowMain();
 
@@ -73,6 +75,7 @@ public class PauseMenu : MonoBehaviour
     {
         IsPaused = false;
         Time.timeScale = 1f;
+        AudioListener.pause = false;
         root.SetActive(false);
 
         Cursor.lockState = CursorLockMode.Locked;
@@ -98,6 +101,7 @@ public class PauseMenu : MonoBehaviour
     {
         IsPaused = false;
         Time.timeScale = 1f;
+        AudioListener.pause = false;
         SceneManager.LoadScene(sceneName);
     }
 
