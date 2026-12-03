@@ -46,69 +46,20 @@ public static partial class MomentumSceneBuilder
     [MenuItem("Momentum/Build Level 01")]
     public static void BuildLevel01()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        if (!BeginLevelScene(Level01Path, "Level 01", out Scene scene, out LevelKit kit))
         {
             return; // user cancelled
         }
+        AddLevelEssentials(kit, new Vector3(0f, 0.05f, 0f), -15f);
 
-        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(Level01Path) != null &&
-            !EditorUtility.DisplayDialog("Build Level 01",
-                "Level_01 already exists. Rebuild it from scratch?\nManual changes to Level_01 will be lost.",
-                "Rebuild", "Cancel"))
-        {
-            return;
-        }
-
-        EnsureLayer("Ground");
-        EnsureLayer("Wall");
-        EnsureLayer("Hittable");
-        EnsureLayer("Grappleable");
-        EnsureFolder(RootFolder);
-        EnsureFolder(MaterialsFolder);
-        EnsureFolder("Assets/Scenes");
-
-        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-        GameObject defaultCamera = GameObject.Find("Main Camera");
-        if (defaultCamera != null)
-        {
-            Object.DestroyImmediate(defaultCamera); // the player brings its own camera
-        }
-
-        groundLayer = LayerMask.NameToLayer("Ground");
-        wallLayer = LayerMask.NameToLayer("Wall");
-        int levelMask = LayerMask.GetMask("Ground", "Wall");
-
-        platformMat = CreateOrLoadMaterial("Ground_Gray", new Color(0.55f, 0.55f, 0.55f));
-        wallMat = CreateOrLoadMaterial("Wall_Blue", new Color(0.30f, 0.50f, 0.80f));
-        signBackMat = CreateOrLoadMaterial("Sign_Dark", new Color(0.08f, 0.09f, 0.12f));
-        Material playerMat = CreateOrLoadMaterial("Player_Green", new Color(0.20f, 0.80f, 0.30f));
-        Material grappleMat = CreateOrLoadMaterial("Grapple_Cyan", new Color(0.30f, 0.90f, 1.00f));
-        Material padMat = CreateOrLoadMaterial("JumpPad_Green", new Color(0.20f, 0.95f, 0.35f));
-        Material goalMat = CreateOrLoadMaterial("Goal_Gold", new Color(1.00f, 0.80f, 0.20f));
-        Material gruntMat = CreateOrLoadMaterial("Enemy_Red", new Color(0.80f, 0.20f, 0.20f));
-        Material shooterMat = CreateOrLoadMaterial("Enemy_Purple", new Color(0.55f, 0.25f, 0.85f));
-        Material eyeMat = CreateOrLoadMaterial("Enemy_Eye", new Color(0.08f, 0.08f, 0.08f));
-        Material projectileMat = CreateOrLoadMaterial("Projectile_Yellow", new Color(1.0f, 0.85f, 0.1f));
-
-        levelRoot = new GameObject("Level").transform;
-
-        // ---- Player, level systems ----
-        BuildPlayer(playerMat);
-        GameObject player = GameObject.Find("Player");
-        player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, 0f), Quaternion.identity);
-        player.AddComponent<PlayerHealth>();
-
-        new GameObject("LevelManager").AddComponent<LevelManager>();
-        AddHUDToScene();
-        AddPauseMenuToScene();
-        EnsureNavMeshBaker(levelMask);
-
-        GameObject killZone = new GameObject("KillZone");
-        killZone.transform.position = new Vector3(0f, -15f, 100f);
-        BoxCollider killBox = killZone.AddComponent<BoxCollider>();
-        killBox.isTrigger = true;
-        killBox.size = new Vector3(300f, 2f, 500f);
-        killZone.AddComponent<KillZone>();
+        int levelMask = kit.LevelMask;
+        Material grappleMat = kit.Grapple;
+        Material padMat = kit.Pad;
+        Material goalMat = kit.Goal;
+        Material gruntMat = kit.Grunt;
+        Material shooterMat = kit.Shooter;
+        Material eyeMat = kit.Eye;
+        Material projectileMat = kit.Projectile;
 
         // ---- 0. Start ----
         Platform("Start", -6f, 6f, -8f, 20f, 0f);
@@ -173,11 +124,106 @@ public static partial class MomentumSceneBuilder
         Platform("Finish", -6f, 6f, 200f, 214f, 8f);
         GoalGate(new Vector3(0f, 8f, 207f), goalMat);
 
-        EditorSceneManager.SaveScene(scene, Level01Path);
-        AddSceneToBuildSettings(Level01Path);
+        FinishLevelScene(scene, Level01Path);
 
         Debug.Log("Level_01 built and saved to " + Level01Path + ". Press Play to run it. " +
                   "Press R in-game to restart.");
+    }
+
+    // ---------------- Shared level setup ----------------
+
+    // Materials and layer mask every generated level uses.
+    private struct LevelKit
+    {
+        public int LevelMask;
+        public Material Player, Grapple, Pad, Goal, Grunt, Shooter, Eye, Projectile;
+    }
+
+    // Asks to save the open scene and (if the level exists) to overwrite it,
+    // then creates an empty scene and loads the shared materials.
+    // Returns false if the user cancelled.
+    private static bool BeginLevelScene(string path, string label, out Scene scene, out LevelKit kit)
+    {
+        scene = default;
+        kit = default;
+
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        {
+            return false;
+        }
+
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null &&
+            !EditorUtility.DisplayDialog("Build " + label,
+                label + " already exists. Rebuild it from scratch?\nManual changes to it will be lost.",
+                "Rebuild", "Cancel"))
+        {
+            return false;
+        }
+
+        EnsureLayer("Ground");
+        EnsureLayer("Wall");
+        EnsureLayer("Hittable");
+        EnsureLayer("Grappleable");
+        EnsureFolder(RootFolder);
+        EnsureFolder(MaterialsFolder);
+        EnsureFolder("Assets/Scenes");
+
+        scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        GameObject defaultCamera = GameObject.Find("Main Camera");
+        if (defaultCamera != null)
+        {
+            Object.DestroyImmediate(defaultCamera); // the player brings its own camera
+        }
+
+        groundLayer = LayerMask.NameToLayer("Ground");
+        wallLayer = LayerMask.NameToLayer("Wall");
+        platformMat = CreateOrLoadMaterial("Ground_Gray", new Color(0.55f, 0.55f, 0.55f));
+        wallMat = CreateOrLoadMaterial("Wall_Blue", new Color(0.30f, 0.50f, 0.80f));
+        signBackMat = CreateOrLoadMaterial("Sign_Dark", new Color(0.08f, 0.09f, 0.12f));
+
+        kit.LevelMask = LayerMask.GetMask("Ground", "Wall");
+        kit.Player = CreateOrLoadMaterial("Player_Green", new Color(0.20f, 0.80f, 0.30f));
+        kit.Grapple = CreateOrLoadMaterial("Grapple_Cyan", new Color(0.30f, 0.90f, 1.00f));
+        kit.Pad = CreateOrLoadMaterial("JumpPad_Green", new Color(0.20f, 0.95f, 0.35f));
+        kit.Goal = CreateOrLoadMaterial("Goal_Gold", new Color(1.00f, 0.80f, 0.20f));
+        kit.Grunt = CreateOrLoadMaterial("Enemy_Red", new Color(0.80f, 0.20f, 0.20f));
+        kit.Shooter = CreateOrLoadMaterial("Enemy_Purple", new Color(0.55f, 0.25f, 0.85f));
+        kit.Eye = CreateOrLoadMaterial("Enemy_Eye", new Color(0.08f, 0.08f, 0.08f));
+        kit.Projectile = CreateOrLoadMaterial("Projectile_Yellow", new Color(1.0f, 0.85f, 0.1f));
+
+        levelRoot = new GameObject("Level").transform;
+        return true;
+    }
+
+    // Player, LevelManager, HUD, pause menu, NavMesh baker and a kill zone
+    // under the whole level (at height killY).
+    private static void AddLevelEssentials(LevelKit kit, Vector3 playerStart, float killY)
+    {
+        BuildPlayer(kit.Player);
+        GameObject player = GameObject.Find("Player");
+        player.transform.SetPositionAndRotation(playerStart, Quaternion.identity);
+        PlayerHealth health = player.AddComponent<PlayerHealth>();
+        // Fallback death height a little below the kill zone, so it never
+        // triggers above the level's lowest floor.
+        AssignFloat(health, "killHeight", killY - 5f);
+
+        new GameObject("LevelManager").AddComponent<LevelManager>();
+        AddHUDToScene();
+        AddPauseMenuToScene();
+        EnsureNavMeshBaker(kit.LevelMask);
+
+        GameObject killZone = new GameObject("KillZone");
+        killZone.transform.position = new Vector3(0f, killY, 100f);
+        BoxCollider killBox = killZone.AddComponent<BoxCollider>();
+        killBox.isTrigger = true;
+        killBox.size = new Vector3(300f, 2f, 500f);
+        killZone.AddComponent<KillZone>();
+    }
+
+    private static void FinishLevelScene(Scene scene, string path)
+    {
+        EditorSceneManager.SaveScene(scene, path);
+        AddSceneToBuildSettings(path);
     }
 
     // ---------------- Level pieces ----------------

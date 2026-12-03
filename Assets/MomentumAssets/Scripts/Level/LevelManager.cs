@@ -18,6 +18,7 @@ public class LevelManager : MonoBehaviour
 {
     [SerializeField] private KeyCode restartKey = KeyCode.R;
     [SerializeField] private KeyCode mainMenuKey = KeyCode.M; // only after finishing
+    [SerializeField] private KeyCode nextLevelKey = KeyCode.N; // only after finishing
     [SerializeField] private string mainMenuScene = "MainMenu";
 
     public static LevelManager Instance { get; private set; }
@@ -35,6 +36,16 @@ public class LevelManager : MonoBehaviour
 
     /// <summary>Best time for this level in seconds, or 0 if never finished.</summary>
     public float BestTime => PlayerPrefs.GetFloat(BestTimeKey, 0f);
+
+    /// <summary>Scene of the next level if it exists and is in the build list, otherwise null.</summary>
+    public string NextLevelScene
+    {
+        get
+        {
+            string next = LevelCatalog.NextScene(SceneManager.GetActiveScene().name);
+            return next != null && Application.CanStreamedLevelBeLoaded(next) ? next : null;
+        }
+    }
 
     /// <summary>Best time for any level by scene name (used by the main menu), or 0.</summary>
     public static float GetBestTime(string sceneName) => PlayerPrefs.GetFloat(BestTimeKeyFor(sceneName), 0f);
@@ -78,6 +89,10 @@ public class LevelManager : MonoBehaviour
         else if (IsComplete && Input.GetKeyDown(mainMenuKey))
         {
             LoadMainMenu();
+        }
+        else if (IsComplete && Input.GetKeyDown(nextLevelKey) && NextLevelScene != null)
+        {
+            SceneManager.LoadScene(NextLevelScene);
         }
     }
 

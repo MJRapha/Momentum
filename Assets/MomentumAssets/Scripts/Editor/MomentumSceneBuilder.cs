@@ -412,6 +412,19 @@ public static partial class MomentumSceneBuilder
         AssignLayerMask(attack, "hittableLayer", LayerMask.NameToLayer("Hittable"));
     }
 
+    private static void AssignFloat(Object component, string fieldName, float value)
+    {
+        SerializedObject so = new SerializedObject(component);
+        SerializedProperty prop = so.FindProperty(fieldName);
+        if (prop == null)
+        {
+            Debug.LogWarning($"MomentumSceneBuilder: field '{fieldName}' not found on {component.GetType().Name}.");
+            return;
+        }
+        prop.floatValue = value;
+        so.ApplyModifiedProperties();
+    }
+
     private static void AssignObjectReference(Object component, string fieldName, Object value)
     {
         SerializedObject so = new SerializedObject(component);
