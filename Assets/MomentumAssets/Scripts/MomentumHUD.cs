@@ -81,6 +81,7 @@ public class MomentumHUD : MonoBehaviour
     private Text completeTimeText;
     private Text completeBestText;
     private Text completeEnemiesText;
+    private Text completeHintText;
 
     // ---------------- Lifecycle ----------------
 
@@ -201,6 +202,9 @@ public class MomentumHUD : MonoBehaviour
         completeBestText.text = isNewBest ? "NEW BEST TIME!" : $"BEST   {LevelManager.FormatTime(best)}";
         completeBestText.color = isNewBest ? new Color(1f, 0.85f, 0.2f) : Color.white;
         completeEnemiesText.text = $"ENEMIES DEFEATED   {level.EnemiesDefeated} / {level.EnemiesTotal}";
+        completeHintText.text = level.NextLevelScene != null
+            ? "N - next level        R - play again        M - main menu"
+            : "R - play again        M - main menu";
         completePanel.SetActive(true);
     }
 
@@ -456,8 +460,9 @@ public class MomentumHUD : MonoBehaviour
             center, center, new Vector2(0f, -10f), new Vector2(700f, 44f));
         completeEnemiesText = CreateText(panelRect, "Enemies", "", 24, TextAnchor.MiddleCenter,
             center, center, new Vector2(0f, -60f), new Vector2(700f, 40f));
-        CreateText(panelRect, "Hint", "R - play again        M - main menu", 22, TextAnchor.MiddleCenter,
-            center, center, new Vector2(0f, -130f), new Vector2(700f, 40f)).color = new Color(1f, 1f, 1f, 0.7f);
+        completeHintText = CreateText(panelRect, "Hint", "R - play again        M - main menu", 22, TextAnchor.MiddleCenter,
+            center, center, new Vector2(0f, -130f), new Vector2(700f, 40f));
+        completeHintText.color = new Color(1f, 1f, 1f, 0.7f);
 
         completePanel.SetActive(false);
     }
