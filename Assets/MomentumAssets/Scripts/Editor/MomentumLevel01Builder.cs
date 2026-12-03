@@ -202,7 +202,10 @@ public static partial class MomentumSceneBuilder
         BuildPlayer(kit.Player);
         GameObject player = GameObject.Find("Player");
         player.transform.SetPositionAndRotation(playerStart, Quaternion.identity);
-        player.AddComponent<PlayerHealth>();
+        PlayerHealth health = player.AddComponent<PlayerHealth>();
+        // Fallback death height a little below the kill zone, so it never
+        // triggers above the level's lowest floor.
+        AssignFloat(health, "killHeight", killY - 5f);
 
         new GameObject("LevelManager").AddComponent<LevelManager>();
         AddHUDToScene();
