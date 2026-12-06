@@ -61,6 +61,7 @@ public class PlayerMovementController : MonoBehaviour
     [SerializeField] private float wallRunSpeed = 9f;          // minimum speed; faster entries keep their speed
     [SerializeField] private float wallRunGravity = -4f;
     [SerializeField] private float wallRunMaxDuration = 2.5f;
+    [SerializeField] private float wallRunMaxUpSpeed = 1.5f;   // upward speed kept when grabbing a wall (stops "climbing")
 
     [Header("Wall Jump (jump to the other side, like MotorSlice)")]
     [SerializeField] private float wallJumpUpForce = 8.5f;
@@ -412,7 +413,9 @@ public class PlayerMovementController : MonoBehaviour
 
     private void ApplyGravity()
     {
-        float currentGravity = isWallRunning ? wallRunGravity : gravity;
+        // The light wall-run gravity only applies while sliding down; any
+        // leftover upward speed fades out at normal gravity.
+        float currentGravity = isWallRunning && velocity.y <= 0f ? wallRunGravity : gravity;
         velocity.y += currentGravity * Time.deltaTime;
     }
 
@@ -646,6 +649,12 @@ public class PlayerMovementController : MonoBehaviour
         if (velocity.y < 0f)
         {
             velocity.y = 0f; // "catch" the wall instead of sliding down fast
+        }
+        else
+        {
+            // Grabbing a wall in the middle of a jump must not carry the full
+            // jump speed along the wall, or the player rises several meters.
+            velocity.y = Mathf.Min(velocity.y, wallRunMaxUpSpeed);
         }
     }
 
