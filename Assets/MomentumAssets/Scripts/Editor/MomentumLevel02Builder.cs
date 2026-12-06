@@ -35,6 +35,7 @@ public static partial class MomentumSceneBuilder
         {
             return; // user cancelled
         }
+        ApplyLevelTheme(ThemeSunset);
         AddLevelEssentials(kit, new Vector3(0f, 0.05f, 0f), -23f);
 
         int mask = kit.LevelMask;
@@ -119,6 +120,13 @@ public static partial class MomentumSceneBuilder
 
         GameObject ramp = Block("Ramp_" + name, center, new Vector3(xMax - xMin, 1f, length), groundLayer, platformMat);
         ramp.transform.rotation = rotation;
+
+        // Glowing strips along both sloped edges.
+        Vector3 right = rotation * Vector3.right;
+        Vector3 up = rotation * Vector3.up;
+        float halfWidth = (xMax - xMin) * 0.5f - 0.06f;
+        Trim("Ramp_" + name + "_TrimL", topMiddle - right * halfWidth + up * 0.03f, new Vector3(0.12f, 0.06f, length), rotation);
+        Trim("Ramp_" + name + "_TrimR", topMiddle + right * halfWidth + up * 0.03f, new Vector3(0.12f, 0.06f, length), rotation);
     }
 }
 #endif

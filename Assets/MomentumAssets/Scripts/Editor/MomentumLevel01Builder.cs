@@ -50,6 +50,7 @@ public static partial class MomentumSceneBuilder
         {
             return; // user cancelled
         }
+        ApplyLevelTheme(ThemeDaylight);
         AddLevelEssentials(kit, new Vector3(0f, 0.05f, 0f), -15f);
 
         int levelMask = kit.LevelMask;
@@ -191,6 +192,7 @@ public static partial class MomentumSceneBuilder
         kit.Eye = CreateOrLoadMaterial("Enemy_Eye", new Color(0.08f, 0.08f, 0.08f));
         kit.Projectile = CreateOrLoadMaterial("Projectile_Yellow", new Color(1.0f, 0.85f, 0.1f));
 
+        trimMat = null; // set by ApplyLevelTheme
         levelRoot = new GameObject("Level").transform;
         return true;
     }
@@ -234,6 +236,7 @@ public static partial class MomentumSceneBuilder
         Vector3 center = new Vector3((xMin + xMax) * 0.5f, top - 0.5f, (zMin + zMax) * 0.5f);
         Vector3 size = new Vector3(xMax - xMin, 1f, zMax - zMin);
         Block("Platform_" + name, center, size, groundLayer, platformMat);
+        PlatformTrims("Platform_" + name, xMin, xMax, zMin, zMax, top);
     }
 
     // Wall-runnable / grappleable wall.
@@ -340,7 +343,10 @@ public static partial class MomentumSceneBuilder
         mesh.anchor = TextAnchor.MiddleCenter;
         mesh.alignment = TextAlignment.Center;
         mesh.color = new Color(1f, 0.95f, 0.75f);
-        label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        label.GetComponent<MeshRenderer>().sharedMaterial = font.material; // fallback
+        // Depth-tested text: hidden behind walls and from the back of the sign.
+        SignText signText = label.AddComponent<SignText>();
+        AssignObjectReference(signText, "shader", Shader.Find("Momentum/WorldText"));
     }
 
     private static void SetProjectile(EnemyShooter shooter, Material projectileMat)
