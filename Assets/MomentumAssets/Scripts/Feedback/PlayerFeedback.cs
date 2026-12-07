@@ -76,6 +76,7 @@ public class PlayerFeedback : MonoBehaviour
         {
             attack.Swung += OnSwung;
             attack.HitLanded += OnHitLanded;
+            attack.HitBlocked += OnHitBlocked;
         }
         if (health != null)
         {
@@ -106,6 +107,7 @@ public class PlayerFeedback : MonoBehaviour
         {
             attack.Swung -= OnSwung;
             attack.HitLanded -= OnHitLanded;
+            attack.HitBlocked -= OnHitBlocked;
         }
         if (health != null)
         {
@@ -212,6 +214,9 @@ public class PlayerFeedback : MonoBehaviour
             Fx.HitStop(0.07f);
         }
     }
+
+    // The shield plays its own clang and "BLOCKED"; the player just feels the jolt.
+    private void OnHitBlocked(Vector3 point) => CameraEffects.Shake(0.2f);
 
     // ---------------- Health & progress ----------------
 

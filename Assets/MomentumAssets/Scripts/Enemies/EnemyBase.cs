@@ -30,6 +30,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     [Header("Movement")]
     [SerializeField] protected float moveSpeed = 5f;
     [SerializeField] protected float stoppingDistance = 1.5f;
+    [SerializeField] protected float turnSpeed = 720f; // degrees per second
 
     [Header("Senses")]
     [SerializeField] protected float detectionRange = 25f;
@@ -37,9 +38,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     [SerializeField] protected LayerMask sightBlockers; // defaults to Ground + Wall
 
     [Header("Hit Reaction")]
-    [SerializeField] private float knockbackPerDamage = 0.25f;
-    [SerializeField] private float maxKnockbackSpeed = 20f;
-    [SerializeField] private float staggerTime = 0.35f;
+    [SerializeField] protected float knockbackPerDamage = 0.25f;
+    [SerializeField] protected float maxKnockbackSpeed = 20f;
+    [SerializeField] protected float staggerTime = 0.35f;
+    [SerializeField] protected float minDamageToStagger = 0f; // weaker hits still hurt but don't interrupt
 
     [Header("Feedback")]
     [SerializeField] private Color telegraphColor = new Color(1f, 0.9f, 0.2f);
@@ -69,9 +71,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     public float Health => health;
     public float MaxHealth => maxHealth;
     public bool IsDead => isDead;
+    public float HealthFraction => maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f;
+    /// <summary>True once the enemy has noticed the player (and while it keeps chasing).</summary>
+    public bool IsEngaged => isAggro;
 
     protected bool AgentReady => agent != null && agent.enabled && agent.isOnNavMesh;
-    protected Vector3 EyePosition => transform.position + Vector3.up * 1.5f;
+    protected virtual float EyeHeight => 1.5f;
+    protected Vector3 EyePosition => transform.position + Vector3.up * EyeHeight;
     protected Vector3 PlayerCenter => playerTransform.position + Vector3.up;
 
     // ---------------- Lifecycle ----------------
@@ -108,7 +114,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         }
         agent.speed = moveSpeed;
         agent.acceleration = 30f;
-        agent.angularSpeed = 720f;
+        agent.angularSpeed = turnSpeed;
         agent.stoppingDistance = stoppingDistance;
         agent.radius = 0.5f;
         agent.height = 2f;
@@ -176,6 +182,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     /// <summary>Called when hit; cancel any wind-up here.</summary>
     protected virtual void OnStaggered() { }
 
+    /// <summary>Lets subclasses change incoming damage (e.g. a shield breaking). Set amount to 0 to ignore the hit.</summary>
+    protected virtual void OnBeforeDamage(ref float amount, Vector3 hitPoint) { }
+
+    /// <summary>Called once when the enemy dies.</summary>
+    protected virtual void OnDied() { }
+
     // ---------------- Senses & movement helpers ----------------
 
     private void UpdateAggro()
@@ -218,7 +230,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         }
     }
 
-    protected void FacePlayer(float turnSpeed = 720f)
+    protected void FacePlayer()
+    {
+        FacePlayer(turnSpeed);
+    }
+
+    protected void FacePlayer(float degreesPerSecond)
     {
         Vector3 direction = playerTransform.position - transform.position;
         direction.y = 0f;
@@ -228,7 +245,15 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         }
 
         Quaternion target = Quaternion.LookRotation(direction);
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * Time.deltaTime);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, target, degreesPerSecond * Time.deltaTime);
+    }
+
+    /// <summary>True if 'worldPoint' is within 'maxAngle' degrees of where this enemy faces.</summary>
+    protected bool IsInFront(Vector3 worldPoint, float maxAngle)
+    {
+        Vector3 toPoint = worldPoint - transform.position;
+        toPoint.y = 0f;
+        return toPoint.sqrMagnitude < 0.0001f || Vector3.Angle(transform.forward, toPoint) <= maxAngle;
     }
 
     /// <summary>Plays a sound at this enemy's position (3D).</summary>
@@ -252,6 +277,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             return;
         }
 
+        OnBeforeDamage(ref amount, hitPoint);
+        if (amount <= 0f)
+        {
+            return;
+        }
+
         health -= amount;
         flashTimer = 0.12f;
         isAggro = true; // getting hit always gets the enemy's attention
@@ -267,14 +298,17 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         {
             away.Normalize();
         }
-        knockbackVelocity = away * Mathf.Min(amount * knockbackPerDamage, maxKnockbackSpeed);
-        staggerTimer = staggerTime;
-
-        SetTelegraph(0f);
-        OnStaggered();
-        if (AgentReady)
+        if (amount >= minDamageToStagger)
         {
-            agent.ResetPath();
+            knockbackVelocity = away * Mathf.Min(amount * knockbackPerDamage, maxKnockbackSpeed);
+            staggerTimer = staggerTime;
+
+            SetTelegraph(0f);
+            OnStaggered();
+            if (AgentReady)
+            {
+                agent.ResetPath();
+            }
         }
 
         if (health <= 0f)
@@ -301,6 +335,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             Fx.Debris(transform.position + Vector3.up, renderers[0].sharedMaterial, baseColors[0], 14, 7f, 0.25f);
         }
         AnyEnemyDied?.Invoke(this);
+        OnDied();
 
         if (agent != null)
         {
