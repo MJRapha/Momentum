@@ -50,6 +50,7 @@ public static partial class MomentumSceneBuilder
         {
             return; // user cancelled
         }
+        ApplyLevelTheme(ThemeDaylight);
         AddLevelEssentials(kit, new Vector3(0f, 0.05f, 0f), -15f);
 
         int levelMask = kit.LevelMask;
@@ -65,7 +66,7 @@ public static partial class MomentumSceneBuilder
         Platform("Start", -6f, 6f, -8f, 20f, 0f);
         CreateCheckpointIfMissing("Checkpoint_Start", new Vector3(0f, 0f, 0f), Quaternion.identity, new Vector3(12f, 10f, 2f));
         Sign("Sign_Controls", new Vector3(0f, 3.2f, 10f),
-            "W A S D - move     SHIFT - sprint     SPACE - jump (again in the air: double jump)\nC - slide (keeps your speed)     Q - dash");
+            "W A S D - move     SHIFT - sprint     SPACE - jump\nSPACE again in the air - double jump\nC - slide (keeps your speed)     Q - dash");
 
         // ---- 1. Gap jumps ----
         Platform("Gap_1", -3f, 3f, 24f, 30f, 0f);
@@ -191,6 +192,7 @@ public static partial class MomentumSceneBuilder
         kit.Eye = CreateOrLoadMaterial("Enemy_Eye", new Color(0.08f, 0.08f, 0.08f));
         kit.Projectile = CreateOrLoadMaterial("Projectile_Yellow", new Color(1.0f, 0.85f, 0.1f));
 
+        trimMat = null; // set by ApplyLevelTheme
         levelRoot = new GameObject("Level").transform;
         return true;
     }
@@ -234,6 +236,7 @@ public static partial class MomentumSceneBuilder
         Vector3 center = new Vector3((xMin + xMax) * 0.5f, top - 0.5f, (zMin + zMax) * 0.5f);
         Vector3 size = new Vector3(xMax - xMin, 1f, zMax - zMin);
         Block("Platform_" + name, center, size, groundLayer, platformMat);
+        PlatformTrims("Platform_" + name, xMin, xMax, zMin, zMax, top);
     }
 
     // Wall-runnable / grappleable wall.
@@ -325,7 +328,11 @@ public static partial class MomentumSceneBuilder
         board.name = "Board";
         board.transform.SetParent(sign.transform, false);
         board.transform.localPosition = new Vector3(0f, 0f, 0.08f);
-        board.transform.localScale = new Vector3(9f, 1.6f, 0.1f);
+        // Size the board to the text (about 0.13 m per character, 0.38 m per line).
+        string[] lines = text.Split('\n');
+        int longest = 0;
+        foreach (string line in lines) longest = Mathf.Max(longest, line.Length);
+        board.transform.localScale = new Vector3(Mathf.Max(4f, longest * 0.13f + 1f), 0.45f + lines.Length * 0.38f, 0.1f);
         Object.DestroyImmediate(board.GetComponent<Collider>());
         board.GetComponent<Renderer>().sharedMaterial = signBackMat;
 
@@ -340,7 +347,10 @@ public static partial class MomentumSceneBuilder
         mesh.anchor = TextAnchor.MiddleCenter;
         mesh.alignment = TextAlignment.Center;
         mesh.color = new Color(1f, 0.95f, 0.75f);
-        label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        label.GetComponent<MeshRenderer>().sharedMaterial = font.material; // fallback
+        // Depth-tested text: hidden behind walls and from the back of the sign.
+        SignText signText = label.AddComponent<SignText>();
+        AssignObjectReference(signText, "shader", Shader.Find("Momentum/WorldText"));
     }
 
     private static void SetProjectile(EnemyShooter shooter, Material projectileMat)

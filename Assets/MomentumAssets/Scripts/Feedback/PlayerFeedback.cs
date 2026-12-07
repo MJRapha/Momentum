@@ -9,7 +9,8 @@
 //   - a wind loop that gets louder the faster you move
 //
 // Added automatically by PlayerMovementController, and it adds
-// CameraEffects to the player camera, so no scene setup is needed.
+// CameraEffects and ViewModel (first-person arms) to the player camera, so
+// no scene setup is needed.
 
 using UnityEngine;
 
@@ -40,6 +41,10 @@ public class PlayerFeedback : MonoBehaviour
         if (look != null && look.GetComponent<CameraEffects>() == null)
         {
             look.gameObject.AddComponent<CameraEffects>();
+        }
+        if (look != null && look.GetComponent<ViewModel>() == null)
+        {
+            look.gameObject.AddComponent<ViewModel>(); // first-person arms
         }
 
         wind = gameObject.AddComponent<AudioSource>();
