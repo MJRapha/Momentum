@@ -3,7 +3,8 @@
 // First-person arms, built from simple shapes (no models needed):
 //   - Right: a glove that PUNCHES forward on every attack.
 //   - Left: a grapple launcher that kicks back when the grapple fires and
-//     stays raised while you're being pulled.
+//     stays raised while you're being pulled. A rope shoots out from its
+//     tip to the grapple point, with a hook at the end.
 // Both bob while running, sway behind the mouse, pull back on a dash and
 // tuck in during a wall-run.
 //
@@ -25,6 +26,8 @@ public class ViewModel : MonoBehaviour
     [SerializeField] private float punchReach = 0.35f;
     [SerializeField] private float bobAmount = 0.02f;
     [SerializeField] private float swayAmount = 0.02f;
+    [SerializeField] private float ropeShootTime = 0.08f; // seconds for the rope to reach the target
+    [SerializeField] private float ropeThickness = 0.035f;
 
     private static readonly Vector3 RightRest = new Vector3(0.3f, -0.3f, 0.55f);
     private static readonly Vector3 LeftRest = new Vector3(-0.3f, -0.32f, 0.5f);
@@ -37,6 +40,10 @@ public class ViewModel : MonoBehaviour
 
     private Transform rightArm;
     private Transform leftArm;
+    private Transform launcherTip;
+    private Transform rope;
+    private Transform hook;
+    private float ropeExtend; // 0 = at the launcher, 1 = reached the grapple point
 
     private float punchTime = -1f; // < 0 = not punching
     private float grappleKick;
@@ -71,7 +78,18 @@ public class ViewModel : MonoBehaviour
     }
 
     private void OnSwung(float damage) => punchTime = 0f;
-    private void OnGrappleStarted(Vector3 point) => grappleKick = 1f;
+    private void OnGrappleStarted(Vector3 point)
+    {
+        grappleKick = 1f;
+        ropeExtend = 0f; // shoot the rope out from the launcher
+    }
+
+    private void OnDestroy()
+    {
+        // The rope and hook live in world space, not under the camera.
+        if (rope != null) Destroy(rope.gameObject);
+        if (hook != null) Destroy(hook.gameObject);
+    }
     private void OnDashed() => dashPull = 1f;
 
     private void LateUpdate()
@@ -128,6 +146,38 @@ public class ViewModel : MonoBehaviour
         Vector3 leftOffset = new Vector3(0f, 0.04f, -0.12f) * grappleKick + (grappling ? new Vector3(0.04f, 0.08f, 0.05f) : Vector3.zero);
         leftArm.localPosition = Vector3.Lerp(leftArm.localPosition, LeftRest + common + leftOffset, 1f - Mathf.Exp(-20f * dt));
         leftArm.localRotation = Quaternion.Euler(-25f * grappleKick, 0f, 0f);
+
+        UpdateRope(grappling, dt);
+    }
+
+    // Stretches the rope from the launcher tip toward the grapple point.
+    private void UpdateRope(bool grappling, float dt)
+    {
+        if (!grappling)
+        {
+            ropeExtend = 0f;
+            rope.gameObject.SetActive(false);
+            hook.gameObject.SetActive(false);
+            return;
+        }
+
+        ropeExtend = Mathf.MoveTowards(ropeExtend, 1f, dt / Mathf.Max(0.01f, ropeShootTime));
+        Vector3 start = launcherTip.position;
+        Vector3 end = Vector3.Lerp(start, grapple.GrapplePoint, ropeExtend);
+        Vector3 span = end - start;
+        float length = span.magnitude;
+
+        bool visible = length > 0.01f;
+        rope.gameObject.SetActive(visible);
+        hook.gameObject.SetActive(visible);
+        if (!visible)
+        {
+            return;
+        }
+
+        rope.SetPositionAndRotation(start + span * 0.5f, Quaternion.LookRotation(span));
+        rope.localScale = new Vector3(ropeThickness, ropeThickness, length);
+        hook.SetPositionAndRotation(end, Quaternion.LookRotation(span));
     }
 
     // ---------------- Building ----------------
@@ -146,10 +196,18 @@ public class ViewModel : MonoBehaviour
         leftArm.localPosition = LeftRest;
         Part(leftArm, PrimitiveType.Capsule, new Vector3(0f, 0f, -0.02f), new Vector3(0.09f, 0.2f, 0.09f), Quaternion.Euler(90f, 0f, 0f), sleeveColor);
         Part(leftArm, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0.2f), new Vector3(0.08f, 0.1f, 0.08f), Quaternion.Euler(90f, 0f, 0f), sleeveColor);
-        Part(leftArm, PrimitiveType.Cube, new Vector3(0f, 0.02f, 0.31f), new Vector3(0.06f, 0.06f, 0.04f), Quaternion.identity, launcherColor);
+        launcherTip = Part(leftArm, PrimitiveType.Cube, new Vector3(0f, 0.02f, 0.31f), new Vector3(0.06f, 0.06f, 0.04f), Quaternion.identity, launcherColor);
+
+        // Rope and hook: world-space, hidden until the grapple fires.
+        rope = Part(null, PrimitiveType.Cube, Vector3.zero, Vector3.one, Quaternion.identity, launcherColor);
+        rope.name = "GrappleRope";
+        rope.gameObject.SetActive(false);
+        hook = Part(null, PrimitiveType.Cube, Vector3.zero, new Vector3(0.18f, 0.18f, 0.18f), Quaternion.identity, launcherColor);
+        hook.name = "GrappleHook";
+        hook.gameObject.SetActive(false);
     }
 
-    private static void Part(Transform parent, PrimitiveType type, Vector3 localPosition, Vector3 scale, Quaternion rotation, Color color)
+    private static Transform Part(Transform parent, PrimitiveType type, Vector3 localPosition, Vector3 scale, Quaternion rotation, Color color)
     {
         GameObject part = GameObject.CreatePrimitive(type);
         part.name = type.ToString();
@@ -167,5 +225,6 @@ public class ViewModel : MonoBehaviour
         block.SetColor(BaseColorId, color);
         block.SetColor(ColorId, color);
         renderer.SetPropertyBlock(block);
+        return part.transform;
     }
 }
