@@ -101,6 +101,7 @@ public static partial class MomentumSceneBuilder
 
         // ---- 8. Boss arena ----
         Platform("Boss_Arena", -18f, 18f, 199f, 239f, -15f);
+        CreateCheckpointIfMissing("Checkpoint_Boss", new Vector3(0f, -15f, 202f), Quaternion.identity, CheckpointGate);
         Sign("Sign_Boss", new Vector3(-10f, -11.8f, 204f), "THE WARDEN guards the exit!\nJUMP over its shockwaves - hit it FAST");
         Wall("Boss_Pillar_1", new Vector3(-9f, -12f, 212f), new Vector3(2f, 6f, 2f));
         Wall("Boss_Pillar_2", new Vector3(9f, -12f, 212f), new Vector3(2f, 6f, 2f));
