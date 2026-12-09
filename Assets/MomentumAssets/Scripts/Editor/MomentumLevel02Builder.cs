@@ -116,7 +116,7 @@ public static partial class MomentumSceneBuilder
         Material bossMat = CreateOrUpdateMaterial("Boss_Body", new Color(0.35f, 0.12f, 0.2f));
         EnemyBoss boss = CreateEnemy<EnemyBoss>("Boss_Warden", new Vector3(0f, -15f, 226f), faceStart, bossMat, kit.Eye, mask);
         boss.transform.localScale = Vector3.one * 2.5f;
-        AssignFloat(boss, "maxHealth", 700f);
+        AssignFloat(boss, "maxHealth", 500f);
         AssignFloat(boss, "moveSpeed", 3.5f);
         AssignFloat(boss, "turnSpeed", 200f);           // turns slowly: flank it
         AssignFloat(boss, "stoppingDistance", 3f);

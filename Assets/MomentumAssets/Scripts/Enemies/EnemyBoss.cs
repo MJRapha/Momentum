@@ -27,17 +27,17 @@ public class EnemyBoss : EnemyBase
     [Header("Slam (shockwave)")]
     [SerializeField] private float slamRange = 10f;       // starts a slam when the player is this close
     [SerializeField] private float slamRadius = 14f;      // how far the shockwave travels
-    [SerializeField] private float slamDamage = 25f;
+    [SerializeField] private float slamDamage = 20f;
     [SerializeField] private float slamWindUp = 1.0f;
-    [SerializeField] private float slamCooldown = 4.5f;
+    [SerializeField] private float slamCooldown = 5.5f;
 
     [Header("Volley (projectiles)")]
-    [SerializeField] private int volleyCount = 5;
+    [SerializeField] private int volleyCount = 4;
     [SerializeField] private float volleySpread = 40f;    // total fan angle in degrees
     [SerializeField] private float volleySpeed = 16f;
-    [SerializeField] private float volleyDamage = 12f;
+    [SerializeField] private float volleyDamage = 10f;
     [SerializeField] private float volleyWindUp = 0.7f;
-    [SerializeField] private float volleyCooldown = 3.5f;
+    [SerializeField] private float volleyCooldown = 4.5f;
     [SerializeField] private Material projectileMaterial;
 
     [Header("Summons (on enrage)")]
@@ -177,7 +177,7 @@ public class EnemyBoss : EnemyBase
     private void Enrage()
     {
         IsEnraged = true;
-        cooldownScale = 0.65f;
+        cooldownScale = 0.8f; // attacks come 20% more often
         if (agent != null)
         {
             agent.speed *= 1.4f;
