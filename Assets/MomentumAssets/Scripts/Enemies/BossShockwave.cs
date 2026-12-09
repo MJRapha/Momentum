@@ -31,6 +31,7 @@ public class BossShockwave : MonoBehaviour
         ring.transform.localScale = new Vector3(0.1f, 0.02f, 0.1f);
 
         Renderer renderer = ring.GetComponent<Renderer>();
+        renderer.sharedMaterial = RuntimeMaterials.Lit;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         MaterialPropertyBlock block = new MaterialPropertyBlock();
         Color color = new Color(1f, 0.55f, 0.15f);
