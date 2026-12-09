@@ -80,9 +80,9 @@ public class EnemyGuardian : EnemyGrunt, IBlockable
         // Give the shield its own material so the base class reads the right base color.
         Renderer body = GetComponentInChildren<Renderer>();
         Renderer renderer = shield.GetComponent<Renderer>();
-        if (body != null)
+        Material source = body != null && body != renderer ? body.sharedMaterial : null;
         {
-            Material material = new Material(body.sharedMaterial);
+            Material material = new Material(RuntimeMaterials.OrLit(source));
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", shieldColor);
             if (material.HasProperty("_Color")) material.SetColor("_Color", shieldColor);
             renderer.sharedMaterial = material;

@@ -218,6 +218,7 @@ public class ViewModel : MonoBehaviour
         part.transform.localScale = scale;
 
         Renderer renderer = part.GetComponent<Renderer>();
+        renderer.sharedMaterial = RuntimeMaterials.Lit; // default primitive material is magenta in URP builds
         renderer.shadowCastingMode = ShadowCastingMode.Off; // floating arms shouldn't cast shadows
         renderer.receiveShadows = false;
 

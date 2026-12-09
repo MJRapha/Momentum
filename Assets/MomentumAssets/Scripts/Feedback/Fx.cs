@@ -34,10 +34,7 @@ public static class Fx
             piece.transform.localScale = Vector3.one * size * Random.Range(0.6f, 1.3f);
 
             Renderer renderer = piece.GetComponent<Renderer>();
-            if (material != null)
-            {
-                renderer.sharedMaterial = material;
-            }
+            renderer.sharedMaterial = RuntimeMaterials.OrLit(material);
             renderer.SetPropertyBlock(block);
 
             Vector3 velocity = Random.onUnitSphere * speed + Vector3.up * speed * 0.6f;

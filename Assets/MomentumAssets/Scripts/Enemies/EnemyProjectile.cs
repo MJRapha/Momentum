@@ -23,10 +23,7 @@ public class EnemyProjectile : MonoBehaviour
         Object.Destroy(go.GetComponent<Collider>()); // hits are detected by sphere cast instead
         go.transform.position = position;
         go.transform.localScale = Vector3.one * (Radius * 2f);
-        if (material != null)
-        {
-            go.GetComponent<Renderer>().sharedMaterial = material;
-        }
+        go.GetComponent<Renderer>().sharedMaterial = RuntimeMaterials.OrLit(material);
 
         EnemyProjectile projectile = go.AddComponent<EnemyProjectile>();
         projectile.direction = direction.normalized;

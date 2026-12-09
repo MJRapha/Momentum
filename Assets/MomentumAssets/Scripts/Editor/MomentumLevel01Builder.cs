@@ -105,7 +105,6 @@ public static partial class MomentumSceneBuilder
 
         // ---- 6. Arena 2 (high) ----
         Platform("Arena_2", -12f, 12f, 146f, 180f, 8f);
-        CreateCheckpointIfMissing("Checkpoint_Arena2", new Vector3(0f, 8f, 151f), Quaternion.identity, CheckpointGate);
         Cover("Arena2_Cover_A", new Vector3(-3f, 9f, 158f));
         Cover("Arena2_Cover_B", new Vector3(4f, 9f, 166f));
 
@@ -116,7 +115,6 @@ public static partial class MomentumSceneBuilder
         SetProjectile(CreateEnemy<EnemyShooter>("L1_Shooter_3", new Vector3(9f, 8f, 171f), faceStart, shooterMat, eyeMat, levelMask), projectileMat);
 
         // ---- 7. Final wall-jump corridor ----
-        CreateCheckpointIfMissing("Checkpoint_Final", new Vector3(0f, 8f, 178f), Quaternion.identity, CheckpointGate);
         Sign("Sign_Final", new Vector3(0f, 11.2f, 175f), "Wall-run and wall-jump to the finish!");
         Wall("Final_Left", new Vector3(-1.75f, 9f, 191f), new Vector3(0.5f, 12f, 26f));
         Wall("Final_Right", new Vector3(1.75f, 9f, 191f), new Vector3(0.5f, 12f, 26f));

@@ -41,7 +41,7 @@ public static class EnemySpawner
         part.transform.SetParent(parent, false);
         part.transform.localPosition = localPosition;
         part.transform.localScale = scale;
-        if (mat != null) part.GetComponent<Renderer>().sharedMaterial = mat;
+        part.GetComponent<Renderer>().sharedMaterial = RuntimeMaterials.OrLit(mat);
         if (layer >= 0) part.layer = layer;
     }
 }
