@@ -60,7 +60,6 @@ public static partial class MomentumSceneBuilder
         // Without a dash the best possible jump (slide boost + jump + double
         // jump + coyote time) reaches ~17.8 m; with a dash ~19 m after one
         // jump and ~23 m after a double jump.
-        CreateCheckpointIfMissing("Checkpoint_Tunnel", new Vector3(0f, 0f, 38f), Quaternion.identity, new Vector3(8f, 10f, 3f));
         Sign("Sign_Dash", new Vector3(0f, 3.2f, 37f), "Too far to jump!\nJUMP + DOUBLE JUMP, then press Q to DASH across");
 
         // ---- 3. Arena 1 ----
@@ -77,7 +76,6 @@ public static partial class MomentumSceneBuilder
         SetProjectile(CreateEnemy<EnemyShooter>("L2_Shooter_1", new Vector3(8f, -3f, 83f), faceStart, kit.Shooter, kit.Eye, mask), kit.Projectile);
 
         // ---- 4. Speed ramp: 12 m down over 26 m ----
-        CreateCheckpointIfMissing("Checkpoint_Ramp", new Vector3(0f, -3f, 88f), Quaternion.identity, CheckpointGate);
         Sign("Sign_Ramp", new Vector3(-7f, 0.2f, 86f), "Hold C to slide down the ramp -\nslopes make you FASTER. Then JUMP!");
         Ramp("Speed", -5f, 5f, 89f, -3f, 115f, -15f);
 
@@ -97,14 +95,12 @@ public static partial class MomentumSceneBuilder
         SetProjectile(CreateEnemy<EnemyShooter>("L2_Shooter_3", new Vector3(9f, -15f, 163f), faceStart, kit.Shooter, kit.Eye, mask), kit.Projectile);
 
         // ---- 7. Final pit: walls for the first 16 m, then dash the last 10 m ----
-        CreateCheckpointIfMissing("Checkpoint_Final", new Vector3(0f, -15f, 170f), Quaternion.identity, CheckpointGate);
         Sign("Sign_Final", new Vector3(0f, -11.8f, 168f), "Wall-run, wall-jump,\nthen DASH to the final arena!");
         Wall("Final_Left", new Vector3(-1.75f, -13f, 181f), new Vector3(0.5f, 12f, 16f));
         Wall("Final_Right", new Vector3(1.75f, -13f, 181f), new Vector3(0.5f, 12f, 16f));
 
         // ---- 8. Boss arena ----
         Platform("Boss_Arena", -18f, 18f, 199f, 239f, -15f);
-        CreateCheckpointIfMissing("Checkpoint_Boss", new Vector3(0f, -15f, 202f), Quaternion.identity, CheckpointGate);
         Sign("Sign_Boss", new Vector3(-10f, -11.8f, 204f), "THE WARDEN guards the exit!\nJUMP over its shockwaves - hit it FAST");
         Wall("Boss_Pillar_1", new Vector3(-9f, -12f, 212f), new Vector3(2f, 6f, 2f));
         Wall("Boss_Pillar_2", new Vector3(9f, -12f, 212f), new Vector3(2f, 6f, 2f));
