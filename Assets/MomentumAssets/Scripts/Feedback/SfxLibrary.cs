@@ -80,6 +80,22 @@ public static class SfxLibrary
         SfxSynth.Tone(520f, 60f, 0.35f, W.Saw, 0.45f)));
     public static AudioClip ProjectileImpact => Get("ProjectileImpact", () => SfxSynth.Noise(0.1f, 0.6f, 0.5f, 0.05f, 0.001f, 15));
 
+    // ---- Shields & boss ----
+    public static AudioClip ShieldBlock => Get("ShieldBlock", () => SfxSynth.Mix(
+        SfxSynth.Tone(1300f, 1150f, 0.18f, W.Square, 0.35f, 0.001f),
+        SfxSynth.Tone(2100f, 1900f, 0.12f, W.Triangle, 0.25f, 0.001f),
+        SfxSynth.Noise(0.05f, 0.4f, 0.9f, 0.3f, 0.001f, 19)));
+    public static AudioClip ShieldBreak => Get("ShieldBreak", () => SfxSynth.Mix(
+        SfxSynth.Noise(0.35f, 0.9f, 0.8f, 0.05f, 0.001f, 20),
+        SfxSynth.Tone(900f, 120f, 0.3f, W.Saw, 0.4f)));
+    public static AudioClip BossSlam => Get("BossSlam", () => SfxSynth.Mix(
+        SfxSynth.Tone(90f, 30f, 0.6f, W.Sine, 1f),
+        SfxSynth.Noise(0.5f, 0.8f, 0.3f, 0.02f, 0.001f, 21)));
+    public static AudioClip BossRoar => Get("BossRoar", () => SfxSynth.Mix(
+        SfxSynth.Tone(140f, 70f, 1.0f, W.Saw, 0.5f, 0.05f),
+        SfxSynth.Tone(210f, 95f, 1.0f, W.Square, 0.25f, 0.05f),
+        SfxSynth.Noise(0.9f, 0.3f, 0.1f, 0.03f, 0.05f, 22)));
+
     // ---- UI & ambience ----
     public static AudioClip UiClick => Get("UiClick", () => SfxSynth.Tone(820f, 760f, 0.05f, W.Triangle, 0.5f, 0.001f));
 

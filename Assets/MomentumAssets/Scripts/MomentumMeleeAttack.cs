@@ -39,6 +39,8 @@ public class MomentumMeleeAttack : MonoBehaviour
     public event Action<float> Swung;
     /// <summary>Fired for each target hit: (damage, hit point).</summary>
     public event Action<float, Vector3> HitLanded;
+    /// <summary>Fired when a target blocked the hit (e.g. a Guardian's shield); the value is the hit point.</summary>
+    public event Action<Vector3> HitBlocked;
 
     /// <summary>Damage a swing would deal right now (used by the HUD).</summary>
     public float PredictedDamage => baseDamage + (movement != null ? movement.Velocity.magnitude : 0f) * damagePerSpeedUnit;
@@ -95,6 +97,15 @@ public class MomentumMeleeAttack : MonoBehaviour
             }
 
             Vector3 hitPoint = hitCollider.ClosestPoint(playerCamera.position);
+
+            // Shields can stop slow hits outright.
+            IBlockable blocker = hitCollider.GetComponentInParent<IBlockable>();
+            if (blocker != null && blocker.TryBlock(damage, transform.position))
+            {
+                HitBlocked?.Invoke(hitPoint);
+                continue;
+            }
+
             damageable.TakeDamage(damage, hitPoint);
             HitLanded?.Invoke(damage, hitPoint);
         }

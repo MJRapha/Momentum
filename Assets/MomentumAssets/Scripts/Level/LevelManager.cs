@@ -96,6 +96,12 @@ public class LevelManager : MonoBehaviour
         }
     }
 
+    /// <summary>Call when an enemy is spawned during play (e.g. boss summons) so the counter stays right.</summary>
+    public void RegisterEnemy()
+    {
+        EnemiesTotal++;
+    }
+
     private void OnEnemyDied(EnemyBase enemy)
     {
         EnemiesDefeated++;

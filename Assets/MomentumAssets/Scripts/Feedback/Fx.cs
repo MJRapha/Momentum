@@ -50,6 +50,12 @@ public static class Fx
         global::DamageNumber.Spawn(position, amount);
     }
 
+    /// <summary>A short floating message, e.g. "BLOCKED".</summary>
+    public static void FloatingText(Vector3 position, string message, Color color, float characterSize = 0.05f)
+    {
+        global::DamageNumber.SpawnText(position, message, color, characterSize);
+    }
+
     public static void HitStop(float duration)
     {
         FxRunner.Instance.HitStop(duration);

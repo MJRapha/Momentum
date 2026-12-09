@@ -83,6 +83,11 @@ public class MomentumHUD : MonoBehaviour
     private Text completeEnemiesText;
     private Text completeHintText;
 
+    // Boss health bar (shown while a boss is engaged)
+    private GameObject bossPanel;
+    private Text bossNameText;
+    private RectTransform bossFill;
+
     // ---------------- Lifecycle ----------------
 
     private void Awake()
@@ -219,6 +224,15 @@ public class MomentumHUD : MonoBehaviour
 
         timerText.text = LevelManager.FormatTime(level.ElapsedTime);
         enemiesText.text = $"ENEMIES  {level.EnemiesDefeated} / {level.EnemiesTotal}";
+
+        EnemyBoss boss = EnemyBoss.Current;
+        bool showBoss = boss != null && boss.IsEngaged && !boss.IsDead && !level.IsComplete;
+        bossPanel.SetActive(showBoss);
+        if (showBoss)
+        {
+            bossNameText.text = boss.IsEnraged ? boss.BossName + "  -  ENRAGED" : boss.BossName;
+            bossFill.anchorMax = new Vector2(boss.HealthFraction, 1f);
+        }
     }
 
     private void SetHealth(float current, float max, bool instant)
@@ -441,6 +455,20 @@ public class MomentumHUD : MonoBehaviour
         Vector2 topRight = new Vector2(1f, 1f);
         enemiesText = CreateText(root, "Enemies", "", 22, TextAnchor.UpperRight,
             topRight, topRight, new Vector2(-40f, -32f), new Vector2(400f, 40f), pivot: new Vector2(1f, 1f));
+
+        // Boss health bar under the timer.
+        Image bossBack = CreateImage(root, "BossPanel", PanelColor, top, top, new Vector2(0f, -80f), new Vector2(760f, 56f));
+        bossBack.rectTransform.pivot = new Vector2(0.5f, 1f);
+        bossPanel = bossBack.gameObject;
+        bossNameText = CreateText(bossBack.rectTransform, "BossName", "", 18, TextAnchor.UpperCenter,
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(740f, 24f), pivot: new Vector2(0.5f, 1f));
+        bossNameText.fontStyle = FontStyle.Bold;
+        bossNameText.color = new Color(1f, 0.45f, 0.35f);
+        Image bossBar = CreateImage(bossBack.rectTransform, "BossBar", new Color(1f, 1f, 1f, 0.12f),
+            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 8f), new Vector2(-24f, 16f));
+        bossBar.rectTransform.pivot = new Vector2(0.5f, 0f);
+        bossFill = CreateFillRect(bossBar.rectTransform, "Fill", new Color(0.9f, 0.2f, 0.2f)).rectTransform;
+        bossPanel.SetActive(false);
 
         // Results screen, hidden until the goal is reached.
         Vector2 center = new Vector2(0.5f, 0.5f);
